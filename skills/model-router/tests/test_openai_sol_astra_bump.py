@@ -320,7 +320,7 @@ def test_the_frontier_rows_rederive_the_advisory_and_claim_no_tier(kind):
     assert "Advisory reading" in text and "no evidence for" in text
     s = _scores(text)
     tier2 = [s[_id(k)] for k in ("claude_senior", "claude_worker_balanced")] + \
-        [s[CHAINS["openai_reasoning"][-2]]]                      # the Sol id the 1.26.0 registry held
+        [s[CHAINS["openai_reasoning"][AT["openai_reasoning"] - 1]]]  # the Sol id the 1.26.0 registry held
     tier1 = [s[_id("openai_worker_balanced")], s[_id("gemini_hydrogen")]]
     gate = sum(tier2) / len(tier2) - min(tier1)
     assert abs(_stated(text, "mean") - sum(tier2) / len(tier2)) < 2e-6
