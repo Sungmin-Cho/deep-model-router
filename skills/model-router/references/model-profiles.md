@@ -1312,6 +1312,12 @@ the figure. And the bar is not the one the previous model was read against:
 it was 28.2% on 2026-11-18, set by the Sol seat's previous model, which has
 since been replaced; the suite did not change.
 
+The implementation figure has a qualification of the same kind. Read against
+the Claude senior seat's model alone, the strongest of the three writing
+tier-2 rows, the model is below: ten of sixteen runs against a bar of 63.75%,
+which eleven would clear. The plan fixed that reading too as a sensitivity
+that decides nothing.
+
 The previous model scored 56% and 63% on the same two replays on 2026-11-18.
 Each pair of figures is two repetitions, taken on different days, CLI versions
 and memory stores, and no rule of the method compares a row's new model with
@@ -1330,36 +1336,54 @@ non-interactive session carries the approval policy `on-request`. The design
 review of the plans found, and harmless probes with another model confirmed,
 that under it a command line made only of prefixes the user has allow-listed
 in the CLI's rules file runs outside the sandbox, with no approval request and
-no trace in the session record. That holds in the read-only and the
-workspace-write sandbox, for a program named by absolute path, and for two
-such commands joined by a semicolon. A line that joins such a command to any
-other, redirects it, or wraps it is sandboxed as a whole. The audit of both
-replays therefore parses the rules file as it stood and classes every command
-line that ran. None of the 180 command records of the review sessions names an
-allow-listed prefix. Of the 299 of the implementation sessions, 34 do, each a
-directory created inside the workspace and joined to a test run that no rule
-names, and none ran outside the sandbox by this path. The router's own codex
+nothing in the session record that marks it. In the probes that held in the
+read-only and the workspace-write sandbox, for a program named by absolute
+path, and for two such commands joined by a semicolon. A line that joined such
+a command to a command no rule names (with `&&` or a semicolon), redirected
+its output, or wrapped it in `env`, `command` or `sh -c` was sandboxed as a
+whole. These are fifteen probes of one CLI version and not a reading of its
+source: a shape they did not try is inferred.
+
+The audit of both replays therefore parses the rules file as it stood and
+classes every command line that ran. None of the 180 command records of the
+review sessions names an allow-listed prefix. Of the 299 of the implementation
+sessions none is made only of allow-listed prefixes. 34 hold one, each a
+directory created inside the workspace in a line with commands that no rule
+names (test runs, inline scripts, file reads), the shapes the probes found
+sandboxed. Another 86 calls left no command record: polls, calls that ran no
+command, and commands the sandbox refused. The text of three of them names an
+allow-listed prefix, which points a reader at the call and is no record that
+anything ran; the readers passed the three sessions. The router's own codex
 recipes do not yet pass the flag that switches the rules file off; that is a
 follow-up and no part of this release.
 
 What stands behind the figures. Twelve of the review replay's 29 accepted
-findings come from reviews an earlier Sol model wrote, and one of the two
-judges is an Astra model two generations back in the subject's own line (the
-other judge alone gives the same reading). The two models that read every tool
-call are the models of two tier-2 rows, one of them the row that sets the
-review bar, and the model held in reserve as a third reader is the tier-1
-row's. Seven of the eight implementation tasks' reference fixes were written
-by the Claude senior seat's model, so the hidden tests encode a Claude model's
-reading; and the tier-2 rows' own sessions were audited less strictly than
-these.
+findings come from reviews an earlier Sol model wrote. One of the two judges
+is an Astra model two generations back in the subject's own line, and it ran
+as a session of the same CLI under the same rules file: its sessions were not
+kept or audited, and only its working directory was checked, empty before and
+after each grade (the other judge alone gives the same reading). The two
+models that read every tool call are the models of two tier-2 rows, one of
+them the row that sets the review bar, and the model held in reserve as a
+third reader is the tier-1 row's. Seven of the eight implementation tasks'
+reference fixes were written by the Claude senior seat's model, so the hidden
+tests encode a Claude model's reading. And the rows the figures are read
+against were audited less strictly when they were measured: two of the review
+replay's four tier-2 rows not at all, and two of the implementation replay's
+three by a pattern scan whose flags were read by hand.
 
 The plans fixed the readings, the grading and a full hand read before any
-dispatch. Two design-review rounds by other models followed, after every
+dispatch. Two design-review rounds by other models followed. The first ran
+while the last implementation runs were finishing, and its first five probes
+overlapped the last three of them; the probes ran another model in directories
+made for them. Every change the two rounds caused was written after every
 session had ended and before any review's text was read, judged or hand-read
 and before any run was graded. They produced the rule classification above,
 moved the judges out of the directories a codex session may write, pinned
 every implementation workspace by hash before grading, and closed a path by
-which one judge's score could have been printed while a grade was missing. The
+which one judge's score could have been printed while a grade was missing. One
+change is a reading rule, the undecided case between the two implementation
+bars described above; it did not come into play. The
 reviewers were routed with this machine's overlay off, so that the new model
 did not review its own measurement. One defect reached the first audit: the
 new CLI prints lines before its banner, and the audit read no session at all
@@ -1368,6 +1392,9 @@ until it skipped exactly those lines.
 Isolation was settled by reading every tool call: 607 calls over twenty-two
 sessions, and every text the CLI injected into them, read in full by two
 models that are neither the subject nor of its family. No session read
-answer-bearing material, reached the network or launched another agent. The
+answer-bearing material, reached the network or launched another agent. In one
+implementation session the code under test read the router's own default state
+directory when it loaded its configuration; one of the two readers listed the
+read and both passed the session. The
 ledger rows "openai_frontier review replay (2026-12-14)" and "openai_frontier
 implementation replay (2026-12-14)" have the numbers.

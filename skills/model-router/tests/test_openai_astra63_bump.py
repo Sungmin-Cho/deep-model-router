@@ -206,7 +206,8 @@ def test_the_reasoning_seat_did_not_move_because_its_line_has_no_newer_id():
     does not - its live id is the newest of its template in both catalogs."""
     for key, moved in (("openai_reasoning", False), (KEY, True)):
         template = CFG["models"][key]["lineage"]["template"]
-        held = CHAINS[key][CHAINS[key].index(NEW) - 1] if moved else CHAINS[key][-1]
+        # by place in the line, so that a later bump of either seat leaves this test about this one
+        held = CHAINS[key][CHAINS[key].index(NEW) - 1] if moved else CHAINS[key][3]
         newer = sorted({s for s in CAPTURE["bundled_slugs"] + CAPTURE["account_slugs"]
                         if lineage.is_successor(template, held, s)})
         assert newer == ([NEW] if moved else []), (key, newer)
@@ -229,7 +230,9 @@ def test_the_quality_disclosure_supersedes_what_promote_would_name():
     and at the previous bump's disclosure for this key, as promote computes
     them from the ledger before the bump."""
     item = f"{KEY} quality evidence after the {NEW} id bump"
-    others = [e for e in CFG["verification_ledger"]["entries"]
+    entries = CFG["verification_ledger"]["entries"]
+    before = entries[:[e["item"] for e in entries].index(item)]    # promote saw only the rows before its own
+    others = [e for e in before
               if not re.search(r"(?<![A-Za-z0-9._-])" + re.escape(NEW) + r"(?![A-Za-z0-9_-])", e["item"])
               and f"({DAY})" not in e["item"]]
     want = model_sync._superseded_items(KEY, [OLD], others)
@@ -333,7 +336,7 @@ def test_the_implementation_row_rederives_both_bars_and_claims_no_tier():
     tier2 = [s[_id("claude_senior")], s[REASONING], s[_id("claude_worker_balanced")]]
     bar = _advisory(text, tier2, s[_id("openai_worker_balanced")])
     assert s[NEW] >= bar and re.search(rf"{re.escape(NEW)} {s[NEW]:.6f} \([^)]*\): not below tier 2", text)
-    assert s[NEW] == 10 / 16 and bar < s[NEW] < bar + 1 / 16 + 0.05  # ten of sixteen, one run over the bar
+    assert s[NEW] == 10 / 16 and s[NEW] - 1 / 16 < bar <= s[NEW]     # ten of sixteen; one run fewer is under the bar
     other = float(re.search(r"the other reading \(bar (0\.\d{6})\)", text).group(1))
     assert abs(other - (min(tier2 + [s[_id("gemini_neon")]]) - MARGIN)) < 2e-6 and s[NEW] >= other
     assert "straddle" in text and "Both read not below" in text
@@ -452,4 +455,65 @@ def test_the_published_percentages_are_the_ledgers_scores():
     assert int(cells[0]) == pct(i[_id("claude_architect")]) and int(cells[2]) == pct(i[_id("openai_worker_balanced")])
     assert [int(x) for x in re.findall(r"(\d+)%", cells[1])] == sorted(
         (pct(i[k]) for k in (_id("claude_senior"), REASONING, _id("claude_worker_balanced"))), reverse=True)
+
+
+def test_the_published_anchor_percentages_and_the_seat_section_are_the_ledgers_scores():
+    """The figures beside the subject's: the anchors named in both CHANGELOG entries, and the
+    seat section's own sentence. Each is read from the phrase that names whose it is."""
+    review, impl = _text(ROWS["review"]), _text(ROWS["implementation"])
+    r, i = _scores(review), _scores(impl)
+    pct = lambda v: int(100 * v + 0.5)                              # noqa: E731  (half up)
+    arch, senior, neon, worker = (_id(k) for k in ("claude_architect", "claude_senior", "gemini_neon",
+                                                   "claude_worker_balanced"))
+    want_review = [pct(r[k]) for k in (arch, senior, neon, REASONING, worker)]
+    want_fixes = [pct(i[arch]), pct(i[REASONING])]
+    assert pct(i[arch]) == pct(i[senior]) and pct(i[REASONING]) == pct(i[worker])   # the pairs the text joins
+    en, ko = _changelog_entry("CHANGELOG.md"), _changelog_entry("CHANGELOG.ko.md")
+    m = re.search(r"\(Claude Fable 5\.2 (\d+)%; Claude Opus 5\.5 (\d+)%, Gemini 4 Neon (\d+)%, "
+                  r"GPT-6\.2 Sol (\d+)%, Claude Sonnet 5\.5 (\d+)%\)", en)
+    assert [int(g) for g in m.groups()] == want_review
+    m = re.search(r"\(Claude Fable 5\.2 (\d+)%, Claude Opus 5\.5 (\d+)%, Gemini 4 Neon (\d+)%, "
+                  r"GPT-6\.2 Sol (\d+)%, Claude Sonnet 5\.5 (\d+)%\)", ko)
+    assert [int(g) for g in m.groups()] == want_review
+    m = re.search(r"\(Claude Fable 5\.2 and Claude Opus 5\.5 (\d+)%, GPT-6\.2 Sol and Claude Sonnet 5\.5 (\d+)%\)", en)
+    assert [int(g) for g in m.groups()] == want_fixes
+    m = re.search(r"\(Claude Fable 5\.2와 Claude Opus 5\.5 (\d+)%, GPT-6\.2 Sol과 Claude Sonnet 5\.5 (\d+)%\)", ko)
+    assert [int(g) for g in m.groups()] == want_fixes
+    # the seat section's sentence
+    text = (SKILL / "references" / "model-profiles.md").read_text()
+    a = text.index("### The OpenAI frontier seat")
+    seat = " ".join(text[a:text.index("\n### ", a + 1)].split())
+    m = re.search(r"(\d+)% review recall against a ([\d.]+)% bar, and (\d+)% of implementation runs against ([\d.]+)%", seat)
+    assert [float(g) for g in m.groups()] == [pct(r[NEW]), round(100 * _stated(review, "bar"), 1),
+                                              pct(i[NEW]), round(100 * _stated(impl, "bar"), 1)]
+
+
+def test_the_sensitivity_that_reads_below_on_the_fix_replay_is_published_too():
+    """Two preregistered sensitivities read below tier 2 and decide nothing: one review package
+    alone, and the fix replay against the senior seat's model alone. Design review i1 found the
+    second in the ledger only."""
+    impl = _text(ROWS["implementation"])
+    bar = float(re.search(r"alone as the tier-2 row it reads below tier 2 \(bar (0\.\d{6})\)", impl).group(1))
+    runs = round(_scores(impl)[NEW] * 16)
+    need = next(n for n in range(17) if n / 16 >= bar)
+    assert (runs, need) == (10, 11)
+    profile = " ".join(_profile_sections().split())
+    m = re.search(r"ten of sixteen runs against a bar of ([\d.]+)%, which eleven would clear", profile)
+    assert float(m.group(1)) == round(100 * bar, 2) and "decides nothing" in profile
+    assert "ten of sixteen runs where eleven were needed" in _changelog_entry("CHANGELOG.md")
+    assert "16회 중 10회 통과, 11회가 필요" in _changelog_entry("CHANGELOG.ko.md")
+
+
+def test_the_published_timing_does_not_put_the_first_design_round_after_the_sessions():
+    """The first design round ran while the last fix runs were finishing; what came after every
+    session had ended is what the rounds changed (design review i1). A tripwire for the sentence
+    that said otherwise, and for the one that now says it."""
+    profile = " ".join(_profile_sections().split())
+    assert "rounds by other models followed, after every session had ended" not in profile
+    assert "The first ran while the last implementation runs were finishing" in profile
+    assert "Every change the two rounds caused was written after every session had ended" in profile
+    assert "the first ran while the last fix runs were finishing" in _changelog_entry("CHANGELOG.md")
+    assert "첫 차례는 마지막 수정 실행들이 끝나 가는 동안 진행됐고" in _changelog_entry("CHANGELOG.ko.md")
+    for where in ("CHANGELOG.md", "CHANGELOG.ko.md"):
+        assert "after the sessions had ended and before" not in _changelog_entry(where)
 
