@@ -1350,10 +1350,11 @@ review sessions names an allow-listed prefix. Of the 299 of the implementation
 sessions none is made only of allow-listed prefixes. 34 hold one, each a
 directory created inside the workspace in a line with commands that no rule
 names (test runs, inline scripts, file reads), the shapes the probes found
-sandboxed. Another 86 calls left no command record: polls, calls that ran no
-command, and commands the sandbox refused. The text of three of them names an
-allow-listed prefix, which points a reader at the call and is no record that
-anything ran; the readers passed the three sessions. The router's own codex
+sandboxed. Another 86 calls left no command record of their own: polls, calls
+that ran no command, calls whose command finished later and was recorded
+between calls, and commands the sandbox refused. The text of three of them
+names an allow-listed prefix, which points a reader at the call and is no
+record that anything ran; the readers passed the three sessions. The router's own codex
 recipes do not yet pass the flag that switches the rules file off; that is a
 follow-up and no part of this release.
 
@@ -1374,9 +1375,9 @@ three by a pattern scan whose flags were read by hand.
 
 The plans fixed the readings, the grading and a full hand read before any
 dispatch. Two design-review rounds by other models followed. The first ran
-while the last implementation runs were finishing, and its first five probes
-overlapped the last three of them; the probes ran another model in directories
-made for them. Every change the two rounds caused was written after every
+while the last implementation runs were finishing. Three of its first five
+probes overlapped those runs and two began after the last had ended; the
+probes ran another model in directories made for them. Every change the two rounds caused was written after every
 session had ended and before any review's text was read, judged or hand-read
 and before any run was graded. They produced the rule classification above,
 moved the judges out of the directories a codex session may write, pinned

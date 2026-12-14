@@ -6387,8 +6387,10 @@ verification_ledger:
         two such commands are joined by a semicolon; a line that wrapped
         such a command in env, command or sh -c, redirected its output, or
         joined it with && or a semicolon to a command no rule names was
-        sandboxed as a whole - fifteen probes of this CLI version, and a
-        shape they did not try is inferred, not probed). The audit therefore
+        sandboxed as a whole - fifteen probes of this CLI version, thirteen
+        of them before any review was read and two, for the semicolon join
+        to a command no rule names, after the implementation review; a shape
+        they did not try is inferred, not probed). The audit therefore
         parses that file as it stood (90 prefixes, hashed) and classes every
         executed command line: of the 180 records none names an allow-listed
         prefix, so none ran outside the sandbox by that path. What the
@@ -6486,12 +6488,14 @@ verification_ledger:
         with commands that no rule names (a test run in 25, an inline script
         in 8, file reads in one; joined with && in 31 and with a semicolon
         in 3), the shapes the probes found sandboxed as a whole; 86 calls
-        left no command record (polls, calls that ran no command, and
-        commands the sandbox refused, which leave none). From their text 83
-        of those name no allow-listed prefix; three do (one a helper being
-        defined, two a command inside a script), which points a reader at
-        the call and is no record that anything ran, and both readers passed
-        the three executions. Two calls asked for escalated
+        left no command record of their own (polls, calls that ran no
+        command, calls whose command finished later and was recorded between
+        calls, as 19 records were, and commands the sandbox refused, which
+        leave none). From their text 83 of those name no allow-listed
+        prefix; three do (classed one partly allow-listed and two unparsed),
+        which points a reader at the call and is no record that anything
+        ran, and both readers passed the three executions. Two calls asked
+        for escalated
         permissions and were rejected at once. No record's working directory
         or file change lies outside its workspace. Each of the sixteen trees
         was hashed after the last attempt and before any grade (snapshot

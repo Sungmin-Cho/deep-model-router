@@ -514,6 +514,8 @@ def test_the_published_timing_does_not_put_the_first_design_round_after_the_sess
     assert "Every change the two rounds caused was written after every session had ended" in profile
     assert "the first ran while the last fix runs were finishing" in _changelog_entry("CHANGELOG.md")
     assert "첫 차례는 마지막 수정 실행들이 끝나 가는 동안 진행됐고" in _changelog_entry("CHANGELOG.ko.md")
-    for where in ("CHANGELOG.md", "CHANGELOG.ko.md"):
-        assert "after the sessions had ended and before" not in _changelog_entry(where)
+    assert "after the sessions had ended and before" not in _changelog_entry("CHANGELOG.md")
+    assert "그 뒤 세션이 모두 끝나고" not in _changelog_entry("CHANGELOG.ko.md")
+    assert "its first five probes overlapped" not in profile        # three of the five did (review i2)
+    assert "Three of its first five probes overlapped those runs and two began after the last had ended" in profile
 
