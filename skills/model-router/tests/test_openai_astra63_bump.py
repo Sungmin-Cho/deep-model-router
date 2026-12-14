@@ -233,5 +233,223 @@ def test_the_quality_disclosure_supersedes_what_promote_would_name():
               if not re.search(r"(?<![A-Za-z0-9._-])" + re.escape(NEW) + r"(?![A-Za-z0-9_-])", e["item"])
               and f"({DAY})" not in e["item"]]
     want = model_sync._superseded_items(KEY, [OLD], others)
-    assert LEDGER[item]["supersedes"] == want
+    # promote lists the rows that NAME the superseded id; the two rows that hold that id's
+    # scores are named by key, and were added to the pointer list by hand (design review d1).
+    held = [f"{KEY} {kind} replay (2026-11-18)" for kind in ("review", "implementation")]
+    assert not set(held) & set(want) and all(h in LEDGER for h in held)
+    assert LEDGER[item]["supersedes"] == want + held
     assert f"{KEY} quality evidence after the {OLD} id bump" in want
+    text = _text(item)
+    assert "by hand" in text and "retires nothing" in text      # a pointer list, not a retirement
+
+
+# --------------------------------------------------------------------------- the two replays
+
+from test_claude_architect_bump import _tier_claims  # noqa: E402  (the tier-3 claim tripwire)
+
+REPO = SKILL.parent.parent
+PUBLISHED_IN = "1.27.1"
+MARGIN, SEPARATION = 0.05, 0.10
+ROWS = {kind: f"{KEY} {kind} replay ({DAY})" for kind in ("review", "implementation")}
+WAS = {kind: f"{KEY} {kind} replay (2026-11-18)" for kind in ("review", "implementation")}
+REASONING = CHAINS["openai_reasoning"][3]            # the Sol id the 1.27.0 registry held
+JUDGE = CHAINS["claude_architect"][1]                # the judge of another family: the architect line's second id
+SCORED = re.compile(r"([a-z0-9][a-z0-9.\-]*) (0\.\d{6})\b")
+
+
+def _scores(text: str) -> dict:
+    """`<registry id> <score>` pairs as a row records them (six places), first mention each."""
+    ids = {m["id"] for m in CFG["models"].values()}
+    out = {}
+    for mid, value in SCORED.findall(text):
+        if mid in ids:
+            out.setdefault(mid, float(value))
+    return out
+
+
+def _id(key: str) -> str:
+    return CFG["models"][key]["id"]
+
+
+def _stated(text: str, label: str) -> float:
+    return float(re.search(re.escape(label) + r" (0\.\d{6})", text).group(1))
+
+
+def test_both_replay_rows_are_verified_and_name_their_summary():
+    for item in ROWS.values():
+        assert LEDGER[item]["status"] == "verified" and LEDGER[item]["probed_on"] == DAY, item
+        assert re.search(r"summary\.json sha256 [0-9a-f]{64}\)", _text(item)), item
+
+
+def _advisory(text: str, tier2: list, tier1: float) -> float:
+    """The advisory a top-tier row gets: the gate is the tier-2 mean over the lowest tier-1
+    row, the bar the lowest tier-2 row less the margin. Returns the bar after checking that the
+    row states the mean, the gate and the bar it implies."""
+    gate = sum(tier2) / len(tier2) - tier1
+    assert abs(_stated(text, "mean") - sum(tier2) / len(tier2)) < 2e-6
+    assert abs(float(re.search(r"gate:? (0\.\d{6}), met", text).group(1)) - gate) < 2e-6
+    assert gate >= SEPARATION
+    bar = min(tier2) - MARGIN
+    assert abs(_stated(text, "bar") - bar) < 2e-6
+    return bar
+
+
+def test_the_review_row_rederives_the_advisory_and_claims_no_tier():
+    """A row at the top tier has no tier above for the gate: the verdict is withheld by
+    construction and the advisory asks only whether the model is below the weakest tier-2 row.
+    The anchors are the live rows of the registry before this bump, the row's own previous id
+    left out; that id's score is repeated beside and decides nothing."""
+    text = _text(ROWS["review"])
+    assert "verdict is withheld by construction" in text and "policy assignment" in text
+    assert "Advisory reading" in text and "no evidence for" in text
+    s = _scores(text)
+    tier2 = [s[_id("claude_senior")], s[_id("gemini_neon")], s[REASONING], s[_id("claude_worker_balanced")]]
+    bar = _advisory(text, tier2, s[_id("openai_worker_balanced")])
+    assert s[NEW] >= bar and re.search(rf"{re.escape(NEW)} {s[NEW]:.6f} \([^)]*\): not below tier 2", text)
+    packages = [float(v) for v in re.search(rf"{re.escape(NEW)} {s[NEW]:.6f} \(packages ([^)]*)\)",
+                                            text).group(1).split(", ")]
+    assert abs((packages[0] * 9 + packages[1] * 9 + packages[2] * 11) / 29 - s[NEW]) < 0.011  # nine, nine, eleven items
+    assert abs(sum(packages) / 3 - s[NEW]) < 2e-6               # the recall is the mean of the packages
+    alone = float(re.search(re.escape(JUDGE) + r" alone gives (0\.\d{6})", text).group(1))
+    assert alone >= bar and "no straddle" in text               # the three readings agree
+    # one package alone reads the other way, and the row says so
+    a_alone, a_bar = re.search(r"package A alone reads the other way \((0\.\d{6}) against a bar of (0\.\d{6})\)",
+                               text).groups()
+    assert float(a_alone) == packages[0] < float(a_bar) and "decide nothing" in text
+    # the previous id: beside, with the value its own row records, and never an anchor
+    was = float(re.search(rf"previous id, {re.escape(OLD)}, scored (0\.\d{{6}})", text).group(1))
+    assert was == _scores(_text(WAS["review"]))[OLD] and OLD not in s
+    assert "never an anchor" in text and "nothing is read from it" in text
+    assert not _tier_claims(text), _tier_claims(text)
+
+
+def test_the_implementation_row_rederives_both_bars_and_claims_no_tier():
+    """The rows that write set the bar that decides; the read-only gemini row, tier 2 and scored
+    on this suite through a fenced harness, gives a second bar, and the row says both agree."""
+    text = _text(ROWS["implementation"])
+    assert "verdict is withheld by construction" in text and "policy assignment" in text
+    assert "Advisory reading" in text and "no evidence for" in text
+    s = _scores(text)
+    tier2 = [s[_id("claude_senior")], s[REASONING], s[_id("claude_worker_balanced")]]
+    bar = _advisory(text, tier2, s[_id("openai_worker_balanced")])
+    assert s[NEW] >= bar and re.search(rf"{re.escape(NEW)} {s[NEW]:.6f} \([^)]*\): not below tier 2", text)
+    assert s[NEW] == 10 / 16 and bar < s[NEW] < bar + 1 / 16 + 0.05  # ten of sixteen, one run over the bar
+    other = float(re.search(r"the other reading \(bar (0\.\d{6})\)", text).group(1))
+    assert abs(other - (min(tier2 + [s[_id("gemini_neon")]]) - MARGIN)) < 2e-6 and s[NEW] >= other
+    assert "straddle" in text and "Both read not below" in text
+    was = float(re.search(rf"previous id, {re.escape(OLD)}, scored the same (0\.\d{{6}})", text).group(1))
+    assert was == s[NEW] == _scores(_text(WAS["implementation"]))[OLD] and OLD not in s
+    assert "never an anchor" in text and "nothing is read from the pair" in text
+    alone = float(re.search(r"alone as the tier-2 row it reads below tier 2 \(bar (0\.\d{6})\)", text).group(1))
+    assert abs(alone - (s[_id("claude_senior")] - MARGIN)) < 2e-6 and s[NEW] < alone  # the one sensitivity that reads below
+    assert not _tier_claims(text), _tier_claims(text)
+
+
+def test_the_tier_did_not_move_and_the_quality_row_says_what_was_scored():
+    assert _row()["capability_tier"] == TIER
+    text = _text(f"{KEY} quality evidence after the {NEW} id bump")
+    for item in ROWS.values():
+        assert item in text
+    assert "not a measured tier" in text and not _tier_claims(text)
+
+
+def test_the_id_replay_row_states_the_grid_it_ran():
+    text = _text(f"{KEY} id bump replay ({OLD} -> {NEW}, {DAY})")
+    routes = 11 * 4 ** 4 * 3 * 3 * 17 * 2      # classes, four dimensions 0-3, runtimes, flag sets, scenarios, fresh + retry
+    assert f"{routes:,} routes" in text and "seventeen availability scenarios" in text
+    per_scenario = routes // 17
+    assert f"the {per_scenario:,} routes of the one scenario" in text and "every route is equal" in text
+
+
+def _changelog_entry(name: str) -> str:
+    text = (REPO / name).read_text()
+    start = text.index(f"## [{PUBLISHED_IN}]")
+    return text[start:text.index("\n## [", start + 1)]
+
+
+def _profile_sections() -> str:
+    text = (SKILL / "references" / "model-profiles.md").read_text()
+    a = text.index("### The OpenAI frontier seat")
+    seat = text[a:text.index("\n### ", a + 1)]
+    b = text.index(f"## The OpenAI frontier seat's replays on {DAY}")
+    end = text.find("\n## ", b + 1)
+    return seat + "\n" + text[b:end if end != -1 else len(text)]
+
+
+def test_nothing_published_claims_the_frontier_tier_is_measured_or_supported():
+    for where, text in {"profile": _profile_sections(), "CHANGELOG.md": _changelog_entry("CHANGELOG.md"),
+                        "CHANGELOG.ko.md": _changelog_entry("CHANGELOG.ko.md")}.items():
+        assert not _tier_claims(text), (where, _tier_claims(text))
+
+
+def test_nothing_published_compares_the_two_generations():
+    """The plan forbade reading the new id's scores against the previous id's as better, worse
+    or no worse. A tripwire for those words next to either model's name, not a proof."""
+    names = r"GPT-6\.[23] Astra|previous (?:model|generation|id)|predecessor|전 세대|이전 세대"
+    words = (r"\b(?:better|worse|improv\w*|regress\w*|declin\w*|drop\w*|gain\w*|outperform\w*)\b"
+             r"|더 낫|더 나쁘|향상|하락|후퇴|개선")
+    for where, text in {"profile": _profile_sections(), "CHANGELOG.md": _changelog_entry("CHANGELOG.md"),
+                        "CHANGELOG.ko.md": _changelog_entry("CHANGELOG.ko.md")}.items():
+        for sentence in re.split(r"(?<=[.다])\s+", text):
+            if re.search(names, sentence) and re.search(words, sentence, re.I):
+                assert re.search(r"forbade|ruled (?:that )?out|not compared|not read|읽지 않", sentence), (where, sentence)
+
+
+def test_the_published_percentages_are_the_ledgers_scores():
+    """Each printed figure is read from the sentence or table cell that says whose it is and on
+    which replay, and compared with the ledger's six-place score rounded half up."""
+    review, impl = _text(ROWS["review"]), _text(ROWS["implementation"])
+    r, i = _scores(review), _scores(impl)
+    pct = lambda v: int(100 * v + 0.5)                              # noqa: E731  (half up)
+    alone = float(re.search(re.escape(JUDGE) + r" alone gives (0\.\d{6})", review).group(1))
+    pkg_a = float(re.search(r"package A alone reads the other way \((0\.\d{6})", review).group(1))
+    want = {"review": pct(r[NEW]), "fixes": pct(i[NEW]), "other judge": pct(alone), "package A": pct(pkg_a),
+            "review bar": round(100 * _stated(review, "bar"), 1), "fixes bar": round(100 * _stated(impl, "bar"), 1),
+            "was review": pct(_scores(_text(WAS["review"]))[OLD]), "was fixes": pct(_scores(_text(WAS["implementation"]))[OLD])}
+    assert want == {"review": 49, "fixes": 63, "other judge": 50, "package A": 39, "review bar": 40.5,
+                    "fixes bar": 57.5, "was review": 56, "was fixes": 63}
+
+    def read(text, patterns):
+        out = {}
+        for rx, names in patterns:
+            m = re.search(rx, text)
+            assert m, rx
+            out.update(zip(names, (float(g) for g in m.groups())))
+        return out
+
+    en = read(_changelog_entry("CHANGELOG.md"), [
+        (r"GPT-6\.3 Astra recalls (\d+)% \(Claude Fable", ["review"]),
+        (r"it passes (\d+)% of its runs", ["fixes"]),
+        (r"reads no on both \((\d+)% against a ([\d.]+)% bar; (\d+)% against ([\d.]+)%",
+         ["review", "review bar", "fixes", "fixes bar"]),
+        (r"alone reads the other way \((\d+)% against", ["package A"]),
+        (r"GPT-6\.2 Astra scored (\d+)% and (\d+)% on the same replays", ["was review", "was fixes"]),
+        (r"the other judge alone gives (\d+)%", ["other judge"])])
+    ko = read(_changelog_entry("CHANGELOG.ko.md"), [
+        (r"GPT-6\.3 Astra의 recall은 (\d+)%", ["review"]),
+        (r"실행의 (\d+)%를 통과", ["fixes"]),
+        (r"기준 ([\d.]+)% 대비 (\d+)%, 기준 ([\d.]+)% 대비 (\d+)%로 한 실행 차이",
+         ["review bar", "review", "fixes bar", "fixes"]),
+        (r"반대로 읽힙니다\(기준 \d+% 대비 (\d+)%\)", ["package A"]),
+        (r"같은 두 재현에서 (\d+)%와 (\d+)%였습니다", ["was review", "was fixes"]),
+        (r"다른 심판 단독으로는 (\d+)%", ["other judge"])])
+    profile = read(_profile_sections(), [
+        (r"\| Review recall \| (\d+)% \| \d+% \| [^|]* \| \d+% \| ([\d.]+)% \|", ["review", "review bar"]),
+        (r"\| Implementation pass rate \| (\d+)% \| \d+% \| [^|]* \| \d+% \| ([\d.]+)% \|", ["fixes", "fixes bar"]),
+        (r"the\s+other\s+judge\s+alone\s+gives\s+(\d+)%", ["other judge"]),
+        (r"on\s+package\s+A\s+the\s+model\s+recalls\s+(\d+)%", ["package A"]),
+        (r"previous\s+model\s+scored\s+(\d+)%\s+and\s+(\d+)%", ["was review", "was fixes"])])
+    for where, got in (("CHANGELOG.md", en), ("CHANGELOG.ko.md", ko), ("profile", profile)):
+        for name, value in got.items():
+            assert value == want[name], (where, name, value, want[name])
+    # the anchors' cells of the profile table are the rows' own scores
+    cells = re.search(r"\| Review recall \| \d+% \| (\d+)% \| ([^|]*) \| (\d+)% \|", _profile_sections()).groups()
+    assert int(cells[0]) == pct(r[_id("claude_architect")]) and int(cells[2]) == pct(r[_id("openai_worker_balanced")])
+    assert [int(x) for x in re.findall(r"(\d+)%", cells[1])] == sorted(
+        (pct(r[k]) for k in (_id("claude_senior"), _id("gemini_neon"), REASONING, _id("claude_worker_balanced"))),
+        reverse=True)
+    cells = re.search(r"\| Implementation pass rate \| \d+% \| (\d+)% \| ([^|]*) \| (\d+)% \|", _profile_sections()).groups()
+    assert int(cells[0]) == pct(i[_id("claude_architect")]) and int(cells[2]) == pct(i[_id("openai_worker_balanced")])
+    assert [int(x) for x in re.findall(r"(\d+)%", cells[1])] == sorted(
+        (pct(i[k]) for k in (_id("claude_senior"), REASONING, _id("claude_worker_balanced"))), reverse=True)
+
