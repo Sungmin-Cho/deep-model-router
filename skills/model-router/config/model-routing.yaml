@@ -887,26 +887,50 @@ models:
   # of superiority over another provider. Sol remains the senior/fallback
   # seat; routine volume continues through Luna and the balanced workers.
   #
-  # The id moved 6 -> 6.2 on 2026-11-18 through `model_sync.py promote` (the
-  # overlay had published it that morning after the P0-P4 gates).
+  # The id moved 6.2 -> 6.3 on 2026-12-14 through `model_sync.py promote` (the
+  # released router's scheduled tick had published it to the overlay that
+  # morning after the P0-P4 gates); 6 -> 6.2 was 2026-11-18, the same way.
   # `capability_tier: 3` is a policy assignment, as it always was for this
-  # row: its previous generation was a judge of the review replays and never
-  # a subject. Both replays were run on the new generation; the method cannot
-  # decide a tier-3 row (no tier above it for the gate), so the tier stays
-  # the assignment it was and is not a measured tier - ledger rows
-  # "openai_frontier review replay (2026-11-18)" and "openai_frontier
-  # implementation replay (2026-11-18)". The router reads no price: the lower
-  # list price moves no route.
+  # row. Both replays were run on each of the last two generations; the
+  # method cannot decide a tier-3 row (no tier above it for the gate), so the
+  # tier stays the assignment it was and is not a measured tier - ledger rows
+  # "openai_frontier review replay (2026-12-14)" and "openai_frontier
+  # implementation replay (2026-12-14)", and the 2026-11-18 pair for the
+  # previous id. The router reads no price, and the list price did not move.
   openai_frontier:
-    id: gpt-6.2-astra
+    id: gpt-6.3-astra
     lineage: { line: openai/astra, template: "gpt-{gen}-astra" }
     family: openai
     capability_tier: 3
     verified: true
-    # Like its predecessor, this model cannot disable reasoning (`none`
-    # rejected, live-probed 2026-11-18). Overlay the family map for this
-    # model only (including fallback seats).
+    # Like its predecessors, this model cannot disable reasoning (`none`
+    # rejected, live-probed 2026-12-14). Overlay the family map for this
+    # model only (including fallback seats). The account catalog also lists
+    # `ultra` and `persistent` for it; the router emits neither.
     effort_map: { MINIMAL: low }
+    price_per_mtok:
+      verified_on: "2026-12-14"
+      max_age_days: 30
+      source: "https://developers.openai.com/api/docs/models/gpt-6.3-astra"
+      input: 8.0
+      output: 40.0
+      cached_input: 0.4
+      cache_write: 10.0
+      long_context: { above_input_tokens: 272000, boundary: exclusive,
+                      cache_write: 20.00,
+                      input: 16.00, output: 60.00, cached_input: 0.80 }
+    context_window: 1050000
+
+  # History row added by `model_sync.py promote` (design 2026-09-25 DD-A3,
+  # DD-A7): a superseded id of this key, valid history input, never seated.
+  "openai_frontier@gpt-6.2-astra":
+    id: gpt-6.2-astra
+    history_of: openai_frontier
+    family: openai
+    capability_tier: 3
+    effort_map: { MINIMAL: "low" }
+    dispatchable: false
+    verified: true
     price_per_mtok:
       verified_on: "2026-11-18"
       max_age_days: 30
@@ -918,7 +942,6 @@ models:
       long_context: { above_input_tokens: 272000, boundary: exclusive,
                       cache_write: 20.00,
                       input: 16.00, output: 60.00, cached_input: 0.80 }
-    context_window: 1050000
 
   # History row added by `model_sync.py promote` (design 2026-09-25 DD-A3,
   # DD-A7): a superseded id of this key, valid history input, never seated.
@@ -6140,3 +6163,120 @@ verification_ledger:
         reviewer, new-gate, tier-up, unlocked-terminal, cross-family and
         roster counts from config_replay_rv.py to _rv4.py, the same replay with
         those counters added; every earlier counter reproduced exactly).
+
+    - item: "gpt-6.3-astra model id"
+      status: verified
+      probed_on: "2026-12-14"
+      attempt_id: "p20261214T023849-51eef932-1"
+      cli_version: "0.177.4"
+      argv: "codex exec -m gpt-6.3-astra -c model_reasoning_effort=low -s read-only --skip-git-repo-check -"
+      evidence: >
+        model_sync contained read-only probe of openai_frontier
+        (gpt-6.2-astra -> gpt-6.3-astra), started by the released 1.27.0
+        router's scheduled tick (02:38 UTC) and not by a person: P0 passed
+        on the installed CLI's own bundled catalog (codex-cli 0.177.4 lists
+        the id there and in the account catalog); P1 smoke answered pong
+        with termination confirmed; P2 the CLI header reported the requested
+        id (id accepted, not served-model attestation); P3 boot input 29117
+        vs 31005 for the current id (paired). The overlay seated the id on
+        this machine from that moment; promote moved it into the registry
+        the same day. Quality is not measured by this row.
+
+    - item: "gpt-6.3-astra reasoning-effort values"
+      status: verified
+      probed_on: "2026-12-14"
+      evidence: >
+        Live-probed tokens for gpt-6.3-astra: low (P1) and max (P4) by
+        model_sync's own run, then every token the openai family map emits
+        through the same probe harness against a scratch state root, one
+        call each (attempts e20261214T091317-1..6 under that state root,
+        the released 1.27.0 supervisor, codex-cli 0.177.4): low, medium,
+        high, xhigh and max SUCCEEDED with pong; none was rejected before
+        any output (HTTP 400 invalid_request_error, code unsupported_value:
+        "Supported values are: 'low', 'medium', 'high', 'xhigh', and
+        'max'"), as on gpt-6.2-astra. The row keeps `effort_map: { MINIMAL:
+        low }`; no ceiling. The account catalog lists two more levels for
+        this id: `ultra`, as for its predecessor, and `persistent`, new with
+        this generation ("Keep working on long-running tasks"; the model
+        page says to omit the effort when persistent reasoning is used, and
+        the vendor describes runs of up to 24 hours). The router never emits
+        either and they were not probed: its effort axis ends at `max`, and
+        a mode that can outlast any supervisor deadline is not an effort of
+        a seat.
+
+    - item: "gpt-6.3-astra pricing and context window"
+      status: documented
+      probed_on: "2026-12-14"
+      source: "https://developers.openai.com/api/docs/models/gpt-6.3-astra"
+      evidence: >
+        Reference API rates per MTok read from the source and the pricing
+        page on 2026-12-14 (through a summarizing reader, not the raw
+        pages): input 8.0, output 40.0, cached_input 0.4, cache_write 10.0
+        (30-minute retention; 20.00 for 12 hours) - unchanged from
+        gpt-6.2-astra on every axis. Long context: more than 272K input
+        tokens bills the whole request at input 16.00, output 60.00,
+        cached_input 0.80, cache_write 20.00; for this generation the source
+        and the pricing page both print those figures. promote writes only
+        the four short-context axes; the long_context block and
+        max_age_days were added by hand. A reference record, not the
+        marginal cost of a subscription dispatch; the router reads no price.
+        The same source documents a 1,050,000-token context window (922,000
+        input, 128,000 output), which the row's `context_window` already
+        held, a 2026-05-18 knowledge cutoff (the predecessor's), audio
+        beside text and image input, and five fixed effort values (low to
+        max); released 2026-12-11 (API changelog). No shutdown date for
+        gpt-6.2-astra was published when this was read (deprecations page,
+        latest notice 2026-12-01), and no newer Sol generation is listed
+        anywhere: openai_reasoning keeps gpt-6.2-sol.
+
+    - item: "gpt-6.3-astra tier evidence (external)"
+      status: documented
+      probed_on: "2026-12-14"
+      source: "https://www.vals.ai/benchmarks/vals_index"
+      evidence: >
+        Third-party and vendor numbers read on 2026-12-14 through a
+        summarizing reader, not measurements of this router. Vals Index
+        (page updated 2026-12-12): gpt-6.3-astra 71.74, rank 1 -
+        claude-fable-5-2 70.35, gemini-4-neon 69.76, claude-sonnet-5-5
+        69.67, claude-opus-5-5 68.60, gpt-6.2-astra 66.91 (rank 8),
+        gpt-6.2-sol 65.00. Artificial Analysis Intelligence Index (v5.0.2,
+        no data date shown): 64 at max, 62 at xhigh, 61 at high, 57 at
+        medium, 43 at low, and 63 in persistent mode - gpt-6.2-astra 62 at
+        max and 60 at high, claude-fable-5-2 65 at max. Vendor (OpenAI's
+        announcement; absolute scores, none of them against gpt-6.2-astra):
+        Terminal-Bench 4.1 67.3, FrontierCode-AA 2.0 48.4, Vals Code
+        Migration v1.1 89.6. None of these is an input to
+        `capability_tier`, which is a policy assignment for this row.
+
+    - item: "openai_frontier quality evidence after the gpt-6.3-astra id bump"
+      status: quality_inherited_not_remeasured
+      supersedes:
+        - "gpt-6.2-astra model id"
+        - "gpt-6.2-astra reasoning-effort values"
+        - "gpt-6.2-astra pricing and context window"
+        - "gpt-6.2-astra tier evidence (external)"
+        - "openai_frontier quality evidence after the gpt-6.2-astra id bump"
+        - "gpt-6.2-astra maker seat"
+        - "openai_reasoning and openai_frontier id bump replay (gpt-6.1-sol -> gpt-6.2-sol, gpt-6-astra -> gpt-6.2-astra, 2026-11-18)"
+      evidence: >
+        capability_tier 3 is inherited from the openai_frontier lineage; no
+        quality measurement of gpt-6.3-astra has been run. Earlier quality
+        rows about gpt-6.2-astra describe that id, not this one.
+
+    - item: "gpt-6.3-astra maker seat"
+      status: verified
+      probed_on: "2026-12-14"
+      attempt_id: "m20261214T091405-cb8615a9-1"
+      cli_version: "0.177.4"
+      argv: "codex exec -m gpt-6.3-astra -c model_reasoning_effort=low -s workspace-write --skip-git-repo-check -"
+      evidence: >
+        Attended model_sync probe-maker through claude_code.to_openai
+        (mechanism): the maker recipe with -m gpt-6.3-astra, in a disposable
+        single-linked child cwd, ended SUCCEEDED with termination confirmed;
+        the written file's content hash
+        0d3b5a14b16201cd88043cfb5b11a3ab613b78db51233b0eedf6f815947b642f
+        equals the expected token's; the CLI header reported the requested
+        id. Receipt sha256
+        d271de0c3a20a64f0c824d15abcb2136c5cc36425537d11ff2ebca85afe80ff7.
+        The probe's confirmation prompt was answered by an expect script
+        with the user's permission, not typed by a person.

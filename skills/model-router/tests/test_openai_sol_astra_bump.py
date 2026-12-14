@@ -38,8 +38,22 @@ TIER = {"openai_reasoning": 2, "openai_frontier": 3}
 CLI = "0.169.1"
 
 
+# The ids this bump moved, by their place in each line: a later bump appends to
+# the line (1.27.1 moved the frontier seat again) and leaves these tests about
+# this one.
+AT = {"openai_reasoning": 3, "openai_frontier": 1}
+
+
 def _ids(key: str) -> tuple[str, str]:
-    return CHAINS[key][-1], CHAINS[key][-2]
+    return CHAINS[key][AT[key]], CHAINS[key][AT[key] - 1]
+
+
+def _row(key: str) -> dict:
+    """The row that holds this bump's id: the seat while the id is live, its
+    history row after a later bump (promote moves the row there whole)."""
+    new, _old = _ids(key)
+    live = CFG["models"][key]
+    return live if live["id"] == new else CFG["models"][f"{key}@{new}"]
 
 
 def _text(item: str) -> str:
@@ -53,7 +67,7 @@ def test_the_row_is_the_probed_generation_with_its_effort_exception(key):
     per-model map that lifts MINIMAL to `low`; no ceiling. The tier is the one
     the row had: a generation bump moves no tier by itself."""
     new, _old = _ids(key)
-    row = CFG["models"][key]
+    row = _row(key)
     assert row["id"] == new and row["capability_tier"] == TIER[key]
     assert row["effort_map"] == {"MINIMAL": "low"} and "effort_ceiling" not in row
     assert CFG["effort_map"]["openai"]["MINIMAL"] == "none"          # what the exception is for
@@ -68,7 +82,7 @@ def test_the_row_is_the_probed_generation_with_its_effort_exception(key):
 def test_the_per_model_exception_reaches_the_emitted_token(key):
     """Wherever the model is seated, MINIMAL never leaves the router as the
     token this generation rejects."""
-    row = CFG["models"][key]
+    row = _row(key)
     merged = {**CFG["effort_map"]["openai"], **row["effort_map"]}
     assert "none" not in merged.values()
     assert merged["MINIMAL"] == "low" and merged["MAX"] == CFG["effort_map"]["openai"]["MAX"]
@@ -81,7 +95,7 @@ def test_the_prices_are_the_documented_rates_with_the_long_context_tier(key):
     rates double, output 1.5x, above 272K input tokens, whole request) and the
     pricing page prints the same figures; the ledger says which is which."""
     new, _old = _ids(key)
-    price = CFG["models"][key]["price_per_mtok"]
+    price = _row(key)["price_per_mtok"]
     rates = (price["input"], price["output"], price["cached_input"], price["cache_write"])
     assert rates == RATES[key]
     assert price["verified_on"] == "2026-11-18" and new in price["source"]
@@ -114,13 +128,16 @@ def _emitted(r):
 
 @pytest.mark.parametrize("key", KEYS)
 def test_the_old_id_is_never_seated(key):
-    """Wherever the seat is reached — including with the new id itself out —
-    the old id never comes back, as a worker, a reviewer or a judge."""
+    """Wherever the seat is reached — including with the seat's live id itself
+    out — the old id never comes back, as a worker, a reviewer or a judge; nor
+    does this bump's id once a later bump has made it history too."""
     new, old = _ids(key)
+    live = CFG["models"][key]["id"]
+    past = {old} | ({new} if new != live else set())
     fable = CFG["models"]["claude_architect"]["id"]
     opus = CFG["models"]["claude_senior"]["id"]
     scenarios = ({}, {"unavailable_models": [fable]}, {"unavailable_models": [fable, opus]},
-                 {"unavailable_models": [new]}, {"_family_quota": {"claude": "exhausted"}},
+                 {"unavailable_models": [live]}, {"_family_quota": {"claude": "exhausted"}},
                  {"_local_policy": {"allowed_families": ["openai"]}})
     seen_new = False
     for runtime in sorted(CFG["runtimes"]):
@@ -131,8 +148,8 @@ def test_the_old_id_is_never_seated(key):
                         out = route(Task(task_class=cls, complexity=dims[0], uncertainty=dims[1],
                                          blast_radius=dims[2], reversibility=dims[3], runtime=runtime,
                                          flags=list(flags), **copy.deepcopy(extra)), CFG)
-                        assert old not in _emitted(out), (runtime, cls, dims, flags, extra)
-                        seen_new = seen_new or new in _emitted(out)
+                        assert not past & _emitted(out), (runtime, cls, dims, flags, extra)
+                        seen_new = seen_new or live in _emitted(out)
     assert seen_new        # the sweep does reach the seat it is about
 
 
@@ -198,10 +215,14 @@ def test_the_maker_seat_row_exists_for_the_new_id(key):
 @pytest.mark.parametrize("key", KEYS)
 def test_the_quality_disclosure_supersedes_what_promote_would_name(key):
     """The disclosure points at the rows whose item names the superseded id,
-    as promote computes them from the ledger before the bump."""
+    as promote computes them from the ledger before the bump: the rows that
+    stood before this disclosure (the ledger is appended to in order, so a
+    later bump's disclosure for the same key is not among them)."""
     new, old = _ids(key)
     item = f"{key} quality evidence after the {new} id bump"
-    others = [e for e in CFG["verification_ledger"]["entries"]
+    entries = CFG["verification_ledger"]["entries"]
+    before = entries[:[e["item"] for e in entries].index(item)]
+    others = [e for e in before
               if not re.search(r"(?<![A-Za-z0-9._-])" + re.escape(new) + r"(?![A-Za-z0-9_-])", e["item"])
               and "(2026-11-18)" not in e["item"]]
     want = model_sync._superseded_items(key, [old], others)
