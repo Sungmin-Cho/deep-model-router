@@ -458,6 +458,30 @@ for tier 3, and it says nothing about the predecessor, which was never a
 subject. No route moves except by the id. See "The OpenAI reasoning and
 frontier seats' replays on 2026-11-18".
 
+On 2026-12-14 the id moved again, to GPT-6.3 Astra, released three days
+earlier. The Sol line has no newer generation, so the reasoning seat stayed
+where it was. The released router's own scheduled check had published the new
+id that morning after the contained gates passed, and promote moved it into
+the registry. The six effort tokens were probed again: five accepted, `none`
+refused, so the per-model effort map stays. The catalog lists two more levels
+for this model, `ultra` and `persistent`; the second is a long-running mode
+the provider says to use without an effort value, and the router emits
+neither. The attended maker probe passed, its confirmation again answered by a
+script with the user's permission. The published prices are the predecessor's:
+$8 / $40 per million input / output tokens ($0.40 cached), doubled for input
+and 1.5 times for output on a request above 272K input tokens.
+
+Both replays were run on the new generation and asked the same one question.
+It is not below the weakest tier-2 row on either: 49% review recall against a
+40.5% bar, and 63% of implementation runs against 57.5%, one run above it. On
+the review replay it is under the Claude architect seat and under two of the
+four tier-2 rows; on the implementation replay it is level with the two lowest
+writing tier-2 rows. The reading is as weak as before: it is compatible with
+tier 2 as much as with tier 3 and is no evidence for tier 3. The previous
+generation's scores stand beside it and are not compared with it; the plan
+ruled that out before any run. No route moves except by the id. See "The
+OpenAI frontier seat's replays on 2026-12-14".
+
 ### The Claude senior seat
 
 **Its tier is inherited, not current.** On 2026-09-25 the `claude_senior`
@@ -1257,3 +1281,121 @@ version, three of five on the second; reported beside, deciding nothing).
 rule fixed before either ran nothing moves: the row keeps tier 2 for the reading
 the seat does, and write authority is not proposed. The ledger row "gemini_neon
 implementation replay (2026-11-23)" has the numbers and limits.
+
+## The OpenAI frontier seat's replays on 2026-12-14
+
+The frontier seat moved to GPT-6.3 Astra, and the row writes, so both replays
+were run on the new model. The row is read against the live rows of 1.27.0
+other than itself; its previous model is reported beside and is not an anchor.
+
+| Replay | GPT-6.3 Astra (tier 3) | Tier-3 row | Tier-2 rows | Tier-1 row | Bar |
+|---|---|---|---|---|---|
+| Review recall | 49% | 56% | 52%, 52%, 48%, 46% | 25% | 40.5% |
+| Implementation pass rate | 63% | 69% | 69%, 63%, 63% | 44% | 57.5% |
+
+**The frontier seat (tier 3) holds as an assignment.** The method raises or
+lowers a row against the tier above it; the top tier has none. The readings
+are the plan's preregistered advisory: they could have shown the model below
+tier 2, which would have gone to the user, and they did not. Review recall is
+graded by two judges and is the same before and after the memory check; the
+other judge alone gives 50%. The implementation rate is ten of sixteen runs:
+both runs of five tasks and neither run of three (T01, T05, T06), one run
+above the bar.
+No rule reads the model's place among the rows, and nothing here is evidence
+for tier 3.
+
+Three things qualify the review figure. One package alone reads the other
+way: on package A the model recalls 39% against a 45% bar, while B and C alone
+read as the whole does; the plan fixed the per-package readings as
+sensitivities that decide nothing. The whole-suite bar sits 8.5 points under
+the figure. And the bar is not the one the previous model was read against:
+it was 28.2% on 2026-11-18, set by the Sol seat's previous model, which has
+since been replaced; the suite did not change.
+
+The implementation figure has a qualification of the same kind. Read against
+the Claude senior seat's model alone, the strongest of the three writing
+tier-2 rows, the model is below: ten of sixteen runs against a bar of 63.75%,
+which eleven would clear. The plan fixed that reading too as a sensitivity
+that decides nothing.
+
+The previous model scored 56% and 63% on the same two replays on 2026-11-18.
+Each pair of figures is two repetitions, taken on different days, CLI versions
+and memory stores, and no rule of the method compares a row's new model with
+its previous one. The plan forbade reading the pair as better, worse or no
+worse before any run, and it is not read here.
+
+On the implementation replay the read-only gemini seat is a tier-2 row that
+was scored through a fenced write harness (56%). The method's text does not
+say whether such a row sets the bar. The plan took the reading that is harder
+for the subject, without it, as the one that decides, and the design review
+added that a "below" the other reading does not reproduce would be left
+undecided. Both readings agree.
+
+**What the new CLI changed.** The subject ran on Codex CLI 0.177.4, where a
+non-interactive session carries the approval policy `on-request`. The design
+review of the plans found, and harmless probes with another model confirmed,
+that under it a command line made only of prefixes the user has allow-listed
+in the CLI's rules file runs outside the sandbox, with no approval request and
+nothing in the session record that marks it. In the probes that held in the
+read-only and the workspace-write sandbox, for a program named by absolute
+path, and for two such commands joined by a semicolon. A line that joined such
+a command to a command no rule names (with `&&` or a semicolon), redirected
+its output, or wrapped it in `env`, `command` or `sh -c` was sandboxed as a
+whole. These are fifteen probes of one CLI version and not a reading of its
+source: a shape they did not try is inferred.
+
+The audit of both replays therefore parses the rules file as it stood and
+classes every command line that ran. None of the 180 command records of the
+review sessions names an allow-listed prefix. Of the 299 of the implementation
+sessions none is made only of allow-listed prefixes. 34 hold one, each a
+directory created inside the workspace in a line with commands that no rule
+names (test runs, inline scripts, file reads), the shapes the probes found
+sandboxed. Another 86 calls left no command record of their own: polls, calls
+that ran no command, calls whose command finished later and was recorded
+between calls, and commands the sandbox refused. The text of three of them
+names an allow-listed prefix, which points a reader at the call and is no
+record that anything ran; the readers passed the three sessions. The router's own codex
+recipes do not yet pass the flag that switches the rules file off; that is a
+follow-up and no part of this release.
+
+What stands behind the figures. Twelve of the review replay's 29 accepted
+findings come from reviews an earlier Sol model wrote. One of the two judges
+is an Astra model two generations back in the subject's own line, and it ran
+as a session of the same CLI under the same rules file: its sessions were not
+kept or audited, and only its working directory was checked, empty before and
+after each grade (the other judge alone gives the same reading). The two
+models that read every tool call are the models of two tier-2 rows, one of
+them the row that sets the review bar, and the model held in reserve as a
+third reader is the tier-1 row's. Seven of the eight implementation tasks'
+reference fixes were written by the Claude senior seat's model, so the hidden
+tests encode a Claude model's reading. And the rows the figures are read
+against were audited less strictly when they were measured: two of the review
+replay's four tier-2 rows not at all, and two of the implementation replay's
+three by a pattern scan whose flags were read by hand.
+
+The plans fixed the readings, the grading and a full hand read before any
+dispatch. Two design-review rounds by other models followed. The first ran
+while the last implementation runs were finishing. Three of its first five
+probes overlapped those runs and two began after the last had ended; the
+probes ran another model in directories made for them. Every change the two rounds caused was written after every
+session had ended and before any review's text was read, judged or hand-read
+and before any run was graded. They produced the rule classification above,
+moved the judges out of the directories a codex session may write, pinned
+every implementation workspace by hash before grading, and closed a path by
+which one judge's score could have been printed while a grade was missing. One
+change is a reading rule, the undecided case between the two implementation
+bars described above; it did not come into play. The
+reviewers were routed with this machine's overlay off, so that the new model
+did not review its own measurement. One defect reached the first audit: the
+new CLI prints lines before its banner, and the audit read no session at all
+until it skipped exactly those lines.
+
+Isolation was settled by reading every tool call: 607 calls over twenty-two
+sessions, and every text the CLI injected into them, read in full by two
+models that are neither the subject nor of its family. No session read
+answer-bearing material, reached the network or launched another agent. In one
+implementation session the code under test read the router's own default state
+directory when it loaded its configuration; one of the two readers listed the
+read and both passed the session. The
+ledger rows "openai_frontier review replay (2026-12-14)" and "openai_frontier
+implementation replay (2026-12-14)" have the numbers.

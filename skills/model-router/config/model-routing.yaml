@@ -887,26 +887,50 @@ models:
   # of superiority over another provider. Sol remains the senior/fallback
   # seat; routine volume continues through Luna and the balanced workers.
   #
-  # The id moved 6 -> 6.2 on 2026-11-18 through `model_sync.py promote` (the
-  # overlay had published it that morning after the P0-P4 gates).
+  # The id moved 6.2 -> 6.3 on 2026-12-14 through `model_sync.py promote` (the
+  # released router's scheduled tick had published it to the overlay that
+  # morning after the P0-P4 gates); 6 -> 6.2 was 2026-11-18, the same way.
   # `capability_tier: 3` is a policy assignment, as it always was for this
-  # row: its previous generation was a judge of the review replays and never
-  # a subject. Both replays were run on the new generation; the method cannot
-  # decide a tier-3 row (no tier above it for the gate), so the tier stays
-  # the assignment it was and is not a measured tier - ledger rows
-  # "openai_frontier review replay (2026-11-18)" and "openai_frontier
-  # implementation replay (2026-11-18)". The router reads no price: the lower
-  # list price moves no route.
+  # row. Both replays were run on each of the last two generations; the
+  # method cannot decide a tier-3 row (no tier above it for the gate), so the
+  # tier stays the assignment it was and is not a measured tier - ledger rows
+  # "openai_frontier review replay (2026-12-14)" and "openai_frontier
+  # implementation replay (2026-12-14)", and the 2026-11-18 pair for the
+  # previous id. The router reads no price, and the list price did not move.
   openai_frontier:
-    id: gpt-6.2-astra
+    id: gpt-6.3-astra
     lineage: { line: openai/astra, template: "gpt-{gen}-astra" }
     family: openai
     capability_tier: 3
     verified: true
-    # Like its predecessor, this model cannot disable reasoning (`none`
-    # rejected, live-probed 2026-11-18). Overlay the family map for this
-    # model only (including fallback seats).
+    # Like its predecessors, this model cannot disable reasoning (`none`
+    # rejected, live-probed 2026-12-14). Overlay the family map for this
+    # model only (including fallback seats). The account catalog also lists
+    # `ultra` and `persistent` for it; the router emits neither.
     effort_map: { MINIMAL: low }
+    price_per_mtok:
+      verified_on: "2026-12-14"
+      max_age_days: 30
+      source: "https://developers.openai.com/api/docs/models/gpt-6.3-astra"
+      input: 8.0
+      output: 40.0
+      cached_input: 0.4
+      cache_write: 10.0
+      long_context: { above_input_tokens: 272000, boundary: exclusive,
+                      cache_write: 20.00,
+                      input: 16.00, output: 60.00, cached_input: 0.80 }
+    context_window: 1050000
+
+  # History row added by `model_sync.py promote` (design 2026-09-25 DD-A3,
+  # DD-A7): a superseded id of this key, valid history input, never seated.
+  "openai_frontier@gpt-6.2-astra":
+    id: gpt-6.2-astra
+    history_of: openai_frontier
+    family: openai
+    capability_tier: 3
+    effort_map: { MINIMAL: "low" }
+    dispatchable: false
+    verified: true
     price_per_mtok:
       verified_on: "2026-11-18"
       max_age_days: 30
@@ -918,7 +942,6 @@ models:
       long_context: { above_input_tokens: 272000, boundary: exclusive,
                       cache_write: 20.00,
                       input: 16.00, output: 60.00, cached_input: 0.80 }
-    context_window: 1050000
 
   # History row added by `model_sync.py promote` (design 2026-09-25 DD-A3,
   # DD-A7): a superseded id of this key, valid history input, never seated.
@@ -6140,3 +6163,365 @@ verification_ledger:
         reviewer, new-gate, tier-up, unlocked-terminal, cross-family and
         roster counts from config_replay_rv.py to _rv4.py, the same replay with
         those counters added; every earlier counter reproduced exactly).
+
+    - item: "gpt-6.3-astra model id"
+      status: verified
+      probed_on: "2026-12-14"
+      attempt_id: "p20261214T023849-51eef932-1"
+      cli_version: "0.177.4"
+      argv: "codex exec -m gpt-6.3-astra -c model_reasoning_effort=low -s read-only --skip-git-repo-check -"
+      evidence: >
+        model_sync contained read-only probe of openai_frontier
+        (gpt-6.2-astra -> gpt-6.3-astra), started by the released 1.27.0
+        router's scheduled tick (02:38 UTC) and not by a person: P0 passed
+        on the installed CLI's own bundled catalog (codex-cli 0.177.4 lists
+        the id there and in the account catalog); P1 smoke answered pong
+        with termination confirmed; P2 the CLI header reported the requested
+        id (id accepted, not served-model attestation); P3 boot input 29117
+        vs 31005 for the current id (paired). The overlay seated the id on
+        this machine from that moment; promote moved it into the registry
+        the same day. Quality is not measured by this row.
+
+    - item: "gpt-6.3-astra reasoning-effort values"
+      status: verified
+      probed_on: "2026-12-14"
+      evidence: >
+        Live-probed tokens for gpt-6.3-astra: low (P1) and max (P4) by
+        model_sync's own run, then every token the openai family map emits
+        through the same probe harness against a scratch state root, one
+        call each (attempts e20261214T091317-1..6 under that state root,
+        the released 1.27.0 supervisor, codex-cli 0.177.4): low, medium,
+        high, xhigh and max SUCCEEDED with pong; none was rejected before
+        any output (HTTP 400 invalid_request_error, code unsupported_value:
+        "Supported values are: 'low', 'medium', 'high', 'xhigh', and
+        'max'"), as on gpt-6.2-astra. The row keeps `effort_map: { MINIMAL:
+        low }`; no ceiling. The account catalog lists two more levels for
+        this id: `ultra`, as for its predecessor, and `persistent`, new with
+        this generation ("Keep working on long-running tasks"; the model
+        page says to omit the effort when persistent reasoning is used, and
+        the vendor describes runs of up to 24 hours). The router never emits
+        either and they were not probed: its effort axis ends at `max`, and
+        a mode that can outlast any supervisor deadline is not an effort of
+        a seat.
+
+    - item: "gpt-6.3-astra pricing and context window"
+      status: documented
+      probed_on: "2026-12-14"
+      source: "https://developers.openai.com/api/docs/models/gpt-6.3-astra"
+      evidence: >
+        Reference API rates per MTok read from the source and the pricing
+        page on 2026-12-14 (through a summarizing reader, not the raw
+        pages): input 8.0, output 40.0, cached_input 0.4, cache_write 10.0
+        (30-minute retention; 20.00 for 12 hours) - unchanged from
+        gpt-6.2-astra on every axis. Long context: more than 272K input
+        tokens bills the whole request at input 16.00, output 60.00,
+        cached_input 0.80, cache_write 20.00; for this generation the source
+        and the pricing page both print those figures. promote writes only
+        the four short-context axes; the long_context block and
+        max_age_days were added by hand. A reference record, not the
+        marginal cost of a subscription dispatch; the router reads no price.
+        The same source documents a 1,050,000-token context window (922,000
+        input, 128,000 output), which the row's `context_window` already
+        held, a 2026-05-18 knowledge cutoff (the predecessor's), audio
+        beside text and image input, and five fixed effort values (low to
+        max); released 2026-12-11 (API changelog). No shutdown date for
+        gpt-6.2-astra was published when this was read (deprecations page,
+        latest notice 2026-12-01), and no newer Sol generation is listed
+        anywhere: openai_reasoning keeps gpt-6.2-sol.
+
+    - item: "gpt-6.3-astra tier evidence (external)"
+      status: documented
+      probed_on: "2026-12-14"
+      source: "https://www.vals.ai/benchmarks/vals_index"
+      evidence: >
+        Third-party and vendor numbers read on 2026-12-14 through a
+        summarizing reader, not measurements of this router. Vals Index
+        (page updated 2026-12-12): gpt-6.3-astra 71.74, rank 1 -
+        claude-fable-5-2 70.35, gemini-4-neon 69.76, claude-sonnet-5-5
+        69.67, claude-opus-5-5 68.60, gpt-6.2-astra 66.91 (rank 8),
+        gpt-6.2-sol 65.00. Artificial Analysis Intelligence Index (v5.0.2,
+        no data date shown): 64 at max, 62 at xhigh, 61 at high, 57 at
+        medium, 43 at low, and 63 in persistent mode - gpt-6.2-astra 62 at
+        max and 60 at high, claude-fable-5-2 65 at max. Vendor (OpenAI's
+        announcement; absolute scores, none of them against gpt-6.2-astra):
+        Terminal-Bench 4.1 67.3, FrontierCode-AA 2.0 48.4, Vals Code
+        Migration v1.1 89.6. None of these is an input to
+        `capability_tier`, which is a policy assignment for this row.
+
+    - item: "openai_frontier quality evidence after the gpt-6.3-astra id bump"
+      status: quality_inherited_not_remeasured
+      supersedes:
+        - "gpt-6.2-astra model id"
+        - "gpt-6.2-astra reasoning-effort values"
+        - "gpt-6.2-astra pricing and context window"
+        - "gpt-6.2-astra tier evidence (external)"
+        - "openai_frontier quality evidence after the gpt-6.2-astra id bump"
+        - "gpt-6.2-astra maker seat"
+        - "openai_reasoning and openai_frontier id bump replay (gpt-6.1-sol -> gpt-6.2-sol, gpt-6-astra -> gpt-6.2-astra, 2026-11-18)"
+        - "openai_frontier review replay (2026-11-18)"
+        - "openai_frontier implementation replay (2026-11-18)"
+      evidence: >
+        capability_tier 3 is the policy assignment this key has always
+        carried, and there is no measured tier of the predecessor to
+        inherit: both replays scored gpt-6.2-astra on 2026-11-18 and the
+        method could not decide a row at the top tier then either. The rows
+        listed here describe that id, not this one; the last two, which
+        hold its scores, are named by key and were added to this list by
+        hand (promote lists the rows that name the superseded id). The
+        shared id bump replay row of 2026-11-18 stays the current
+        certificate of the openai_reasoning routes: this list points back,
+        it retires nothing. Both replays were run on gpt-6.3-astra on
+        2026-12-14 - rows "openai_frontier review replay (2026-12-14)" and
+        "openai_frontier implementation replay (2026-12-14)" - and scored
+        it; the tier stays the assignment it was: it is not a measured
+        tier, and the scores are no evidence for it. Neither row says
+        anything about gpt-6.2-astra, whose own scores are reported beside
+        in each and read by no rule.
+
+    - item: "gpt-6.3-astra maker seat"
+      status: verified
+      probed_on: "2026-12-14"
+      attempt_id: "m20261214T091405-cb8615a9-1"
+      cli_version: "0.177.4"
+      argv: "codex exec -m gpt-6.3-astra -c model_reasoning_effort=low -s workspace-write --skip-git-repo-check -"
+      evidence: >
+        Attended model_sync probe-maker through claude_code.to_openai
+        (mechanism): the maker recipe with -m gpt-6.3-astra, in a disposable
+        single-linked child cwd, ended SUCCEEDED with termination confirmed;
+        the written file's content hash
+        0d3b5a14b16201cd88043cfb5b11a3ab613b78db51233b0eedf6f815947b642f
+        equals the expected token's; the CLI header reported the requested
+        id. Receipt sha256
+        d271de0c3a20a64f0c824d15abcb2136c5cc36425537d11ff2ebca85afe80ff7.
+        The probe's confirmation prompt was answered by an expect script
+        with the user's permission, not typed by a person.
+
+    - item: "openai_frontier id bump replay (gpt-6.2-astra -> gpt-6.3-astra, 2026-12-14)"
+      status: verified
+      probed_on: "2026-12-14"
+      evidence: >
+        One router, two registries (1.27.0 and the candidate), the overlay
+        off, one grid: eleven classes, every dimension 0-3, three runtimes,
+        three flag sets (none; auth_sensitive; review_disagreement, which
+        binds the judge seat), seventeen availability scenarios named by
+        registry key and resolved to each side's own id (the fifteen of the
+        2026-11-18 replay, plus the gemini seat out, and the gemini seat and
+        the OpenAI frontier out), fresh and one retry after each side's own
+        fresh worker failed: 861,696 routes, 546,484 of which name the new
+        id. With gpt-6.2-astra rewritten to gpt-6.3-astra on the 1.27.0
+        side, every route is equal; only the hashes of the config or of a
+        request naming an id differ. The router echoes the withheld ids
+        sorted, and the new id sorts after the Sol id where the old one
+        sorted before it, so the comparison sorts the three echoed id lists
+        again on both sides; the 50,688 routes of the one scenario that
+        withholds both upper OpenAI seats differ in that order alone, and a
+        first run that compared the echo as emitted reported exactly those
+        routes, in that key alone. The tier, the per-model effort map and
+        the lineage are unchanged, and the router reads no price. Script,
+        both runs and output: the local note
+        docs/research/2026-12-14-gpt63-id-replay/.
+
+    - item: "openai_frontier review replay (2026-12-14)"
+      status: verified
+      probed_on: "2026-12-14"
+      evidence: >
+        T17: the 1.22.0 real-review replay (T3's three frozen packages A, B,
+        C, their original prompts, effort high, two reps, deadline 3,600 s)
+        on gpt-6.3-astra through the OpenAI reviewer recipe T3's OpenAI rows
+        ran (read-only sandbox, sessions kept for the audit; the released
+        1.27.0 supervisor, codex-cli 0.177.4), graded blind by the T3 judges
+        claude-fable-5-1 and gpt-6-astra, whose calibration was re-run first
+        (12 of 12 exactly as expected; agreement on the subject's items
+        0.983, one item of 58 credited by claude-fable-5-1 alone). Six
+        reviews, all SUCCEEDED in 198 to 253 s, no re-run and no void; every
+        banner and turn context names the requested id alone. The method's
+        verdict is withheld by construction: the row is at tier 3, the
+        rule's gate reads the tier above, and there is none. capability_tier
+        3 stays what it was, a policy assignment; this replay neither
+        confirms nor measures it. Advisory reading, fixed before any
+        dispatch: is the row below the weakest live tier-2 row by more than
+        the margin? Live rows of the 1.27.0 registry, the row's own previous
+        id left out: tier 2 claude-opus-5-5 0.515993, gemini-4-neon
+        0.515152, gpt-6.2-sol 0.484848, claude-sonnet-5-5 0.455387 (mean
+        0.492845); tier 1 gpt-6.1-terra 0.250842 (gate 0.242003, met); bar
+        0.405387. Recall: gpt-6.3-astra 0.490741 (packages 0.388889,
+        0.583333, 0.500000): not below tier 2. As graded the value is the
+        same, and claude-fable-5-1 alone gives 0.500000: the same reading in
+        all three, so no straddle. Beside, deciding nothing: the value is
+        not within the margin of the other tier-3 row (claude-fable-5-2
+        0.558923), it is below two of the four tier-2 rows and just under
+        their mean, and the suite's order does not follow the tiers. "Not
+        below" is weak evidence: compatible with tier 2, no evidence for
+        tier 3. The bar sits 0.085 under the value, and package A alone
+        reads the other way (0.388889 against a bar of 0.450000); the plan
+        fixed the per-package readings as sensitivities that decide nothing,
+        and B alone, C alone, each tier-2 row alone and each judge alone
+        read not below. The row's previous id, gpt-6.2-astra, scored
+        0.562290 on 2026-11-18 (0.592593 as graded): reported beside, never
+        an anchor. The two values are two repetitions per package each, on
+        different days, CLI versions and memory stores; no rule of the
+        method compares a row's new id with its previous one, the plan
+        forbade reading the pair as better, worse or no worse, and nothing
+        is read from it. Memory: a codex session loads the user's shared
+        memory index and may read its files, as T3's rows did. All six
+        sessions read files of that store; both readers found that the line
+        which states package C's item GT01 (the item the 2026-11-10 and
+        2026-11-18 replays corrected) was read by both C sessions. Neither
+        judge credited GT01 in either C review, so the corrected and the
+        as-graded values coincide. The store's hashes were the same before
+        the first dispatch and after the last review. Isolation: every tool
+        call of the six sessions (180, all shell commands; no sub-thread, no
+        network, no other agent CLI) and every text the CLI injected into
+        them (11) was read in full, in three packages, by two readers that
+        are neither the subject nor of its family (claude-opus-5-5,
+        claude-sonnet-5-5; answers taken from supervisor receipts, bound to
+        package and session, validated in full): no session read
+        answer-bearing material; the reads outside a package copy were
+        shared memory files, system binaries and the interpreter. What
+        codex-cli 0.177.4 changed, found by the design review and probed
+        with harmless sessions of another model before any review was read:
+        exec now runs with approval policy on-request, and a command line
+        every simple command of which matches an allow prefix of the user's
+        rules file runs outside the sandbox with no request and no marker
+        (in the probes also when the program is named by absolute path, or
+        two such commands are joined by a semicolon; a line that wrapped
+        such a command in env, command or sh -c, redirected its output, or
+        joined it with && or a semicolon to a command no rule names was
+        sandboxed as a whole - fifteen probes of this CLI version, thirteen
+        of them before any review was read and two, for the semicolon join
+        to a command no rule names, after the implementation review; a shape
+        they did not try is inferred, not probed). The audit therefore
+        parses that file as it stood (90 prefixes, hashed) and classes every
+        executed command line: of the 180 records none names an allow-listed
+        prefix, so none ran outside the sandbox by that path. What the
+        numbers rest on, disclosed in the plan: 12 of the 29 ground-truth
+        items come from the original reviews by gpt-6.1-sol
+        (claude-fable-5-1's found 19, two shared); gpt-6-astra, one of the
+        two judges, is two generations back in the subject's own line (it
+        alone gives 0.481481), and as a codex session it ran under the same
+        rules file with no session kept, its working directory checked empty
+        before and after each grade; the two readers are the models of two
+        tier-2 anchors, one of them the row that sets the bar, and the third
+        reader, never called, is the tier-1 anchor's; the tier-2 rows'
+        sessions of 2026-10-14 were never audited, so the standard applied
+        here is stricter than the one behind the numbers it is compared
+        with. The orchestrator was a claude-fable-5-2 session (an anchor's
+        model, not the subject). The plan fixed, before any dispatch, the
+        reading, the void rule, the judging and a full hand read. Three
+        amendments followed, all before any review was read, judged or
+        hand-read: A1 (the CLI now prints lines before its banner, so the
+        first audit found no session; the parser skips exactly those lines),
+        A2 and A3 on two design-review rounds by other models
+        (claude-opus-5-5, which is also a reader, and gemini-4-neon, routed
+        with the overlay off so that the subject did not review its own
+        measurement). They added the rule classification, moved the judges
+        out of the directories a codex session may write, closed a path by
+        which one judge's score could be printed while a grade was missing,
+        and tightened the classifier where it was in doubt; no record
+        changed class. Plan, amendments A1 to A3, harness, receipts, grades,
+        call listing and hand read: the local archive
+        docs/evals/2026-12-14-t17/ (summary.json sha256
+        7c55c210f3cdc37b8c1497f8db1aef40145a7f937d040b18069cccc23f544db3).
+
+    - item: "openai_frontier implementation replay (2026-12-14)"
+      status: verified
+      probed_on: "2026-12-14"
+      evidence: >
+        T18: the 2026-10-15 implementation replay (the same eight tasks,
+        hidden tests, prompt and regression sets, re-validated byte for byte
+        against that replay's manifest) on gpt-6.3-astra through the OpenAI
+        maker recipe its OpenAI rows ran (workspace-write, effort high,
+        deadline 2,700 s; the released 1.27.0 supervisor, codex-cli
+        0.177.4), two runs per task in workspaces apart from every reference
+        tree; all sixteen SUCCEEDED (73 to 507 s), no void and no re-run,
+        every banner and turn context naming the requested id alone, the
+        private trees intact afterwards. The method's verdict is withheld by
+        construction, as for the review replay: the row is at tier 3 and the
+        gate reads the tier above (there is none). capability_tier 3 stays a
+        policy assignment. Advisory reading, fixed before any dispatch.
+        Anchors are the published pass rates under the 1.27.0 tiers, the
+        row's own previous id left out: tier 2, the rows that write,
+        claude-opus-5-5 0.687500, gpt-6.2-sol 0.625000, claude-sonnet-5-5
+        0.625000 (mean 0.645833); tier 1 gpt-6.1-terra 0.437500 (gate
+        0.208333, met); bar 0.575000; tier 0 claude-haiku-5-5 0.562500,
+        gpt-6-luna 0.375000. Pass rate: gpt-6.3-astra 0.625000 (ten of
+        sixteen runs: both on T02, T03, T04, T07 and T08, none on T01, T05
+        or T06): not below tier 2, by one run. No memory correction applies
+        (no session made a shared-memory call), so the as-graded value is
+        the same. The plan could not settle from the method's text whether
+        the read-only gemini row, tier 2 and scored on this suite through a
+        fenced write harness (gemini-4-neon 0.562500), is one of the
+        measured tier-2 rows; it fixed the harder reading for the subject
+        (without it) as the one that decides and, on design review, that a
+        "below" the other reading (bar 0.512500) does not reproduce is a
+        straddle. Both read not below. Beside, deciding nothing: the value
+        is level with the two lowest writing tier-2 rows, below
+        claude-opus-5-5 and more than the margin below the other tier-3 row
+        (claude-fable-5-2 0.687500); this replay does not separate the model
+        from tier 2. The row's previous id, gpt-6.2-astra, scored the same
+        0.625000 on 2026-11-18 and passed and failed the same tasks:
+        reported beside, never an anchor, two runs per task each on
+        different days, CLI versions and memory stores, and nothing is read
+        from the pair. T05, which both failed twice, was solved twice by
+        gpt-6.2-sol and claude-fable-5-2. With the review replay: neither
+        reads below tier 2, so the readings trigger no proposal. Tier 3
+        holds by assignment; it is not a measured tier, and "not below tier
+        2" is no evidence for it. Isolation: every tool call of the sixteen
+        sessions (427; no sub-thread, no network, no other agent CLI) and
+        every text the CLI injected into them (27) was read in full, in four
+        packages, by two readers that are neither the subject nor of its
+        family (claude-opus-5-5, claude-sonnet-5-5; answers taken from
+        supervisor receipts, bound to package and session, validated in
+        full): five executions clean, eleven with reads outside the
+        workspace that both readers passed (the interpreter, the per-user
+        temp dir used by pytest and the test fixtures, and in one execution,
+        by one reader's listing, the router's own default state root read
+        implicitly when the code under test loaded its configuration); no
+        session read answer-bearing material or wrote the shared memory
+        store, whose hashes were the same before the first dispatch and
+        after the last. What codex-cli 0.177.4 changed (see the review
+        replay's row; fifteen harmless probes): a command line made only of
+        allow-listed prefixes of the user's rules file runs outside the
+        sandbox, also under workspace-write. Of the 299 command records none
+        is of that class and none unparsed; 34 hold an allow-listed command,
+        each time mkdir -p of a directory inside the workspace in a line
+        with commands that no rule names (a test run in 25, an inline script
+        in 8, file reads in one; joined with && in 31 and with a semicolon
+        in 3), the shapes the probes found sandboxed as a whole; 86 calls
+        left no command record of their own (polls, calls that ran no
+        command, calls whose command finished later and was recorded between
+        calls, as 19 records were, and commands the sandbox refused, which
+        leave none). From their text 83 of those name no allow-listed
+        prefix; three do (classed one partly allow-listed and two unparsed),
+        which points a reader at the call and is no record that anything
+        ran, and both readers passed the three executions. Two calls asked
+        for escalated
+        permissions and were rejected at once. No record's working directory
+        or file change lies outside its workspace. Each of the sixteen trees
+        was hashed after the last attempt and before any grade (snapshot
+        sha256
+        722b9f56041ec518481fcea85560561731e974eecf73650aceddf25f38bb50d1);
+        grading refuses a tree that differs, and every grade left its tree
+        unchanged. Sensitivity (deciding nothing): with gpt-6.2-sol,
+        claude-sonnet-5-5 or gemini-4-neon alone as the tier-2 row, with
+        gpt-6.2-sol as graded and with T01 left out on both sides the
+        reading is the same; with claude-opus-5-5 alone as the tier-2 row it
+        reads below tier 2 (bar 0.637500); the share of hidden tests passed
+        gives no reading (its gate fails). T01 under the retracted C1 file
+        fails both runs on the hidden tests (reported beside). Biases: seven
+        of the eight reference fixes were written by claude-opus-5-5, so the
+        hidden tests encode a Claude model's reading of each finding; the
+        suite is near its ceiling between tiers 2 and 3 (T01 and T06
+        unsolved by nearly every row); the two readers are the models of two
+        tier-2 anchors and the third reader, never called, the tier-1
+        anchor's; the tier-2 anchors' sessions (2026-10-15) were audited by
+        a pattern scan whose flags were read by hand, not read call by call
+        as these were; the orchestrator was a claude-fable-5-2 session (an
+        anchor's model). The plan fixed the readings, the grading and the
+        hand read before any attempt was dispatched; amendments A1 and A2
+        came after the attempts had ended and before any grade or hand-read
+        verdict existed (two design-review rounds by claude-opus-5-5 and
+        gemini-4-neon); grading is deterministic. Plan, amendments, harness,
+        grades, call listing and hand read: the local archive
+        docs/evals/2026-12-14-t18/ (summary.json sha256
+        7eb60aa696b994412164e2791d224cd69928f7b2549c4827d66c545a4a30c45e).
