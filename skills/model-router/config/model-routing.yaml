@@ -6835,5 +6835,8 @@ verification_ledger:
         tier set to 1 on the 1.27.1 side reports 18,711 of the 38,912 routes
         of one shard (IMPLEMENTATION, claude_code) as different. The tiers,
         the per-model effort maps and the lineage are unchanged, and the
-        router reads no price. Script, output and control: the local note
+        router reads no price. The candidate config replayed is archived
+        with the script (sha256 3b584504900b...); what this release ships
+        differs from it in comments and in this ledger only. Script, output
+        and control: the local note
         docs/research/2026-12-22-claude56-id-replay/.
