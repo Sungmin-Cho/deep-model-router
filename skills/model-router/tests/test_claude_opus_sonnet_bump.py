@@ -366,7 +366,7 @@ def test_the_implementation_scores_are_whole_runs_and_their_distance_is_stated()
     for key, (word, runs) in {"claude_senior": ("ten", 10), "claude_worker_balanced": ("eleven", 11)}.items():
         text, s = _text(_item(key, "implementation")), _scores(_text(_item(key, "implementation")))
         assert s[_ids(key)[0]] == runs / 16 and f"({word} of sixteen runs" in text
-        assert "not below tier 2; nine runs would be" in text
+        assert "not below tier 2; nine runs would be" in text and runs / 16 >= _bar(key, "implementation")
         assert max(n for n in range(17) if n / 16 < _bar(key, "implementation")) == 9
     # ten runs clear the bar by less than one whole run: said as what nine would do (review i2)
     assert "ten of sixteen runs, and nine would be below its bar" in _changelog("CHANGELOG.md")
@@ -622,6 +622,8 @@ def test_what_the_reviews_asked_to_say_stays_said_in_both_languages():
     """Disclosures the implementation reviews (i1, i2) found missing or too strong."""
     pairs = (("names the new id where a caller withholds the seat", "name the new id there", "목록에 새 id를 적으십시오"),
              ("the cached rate the old row recorded", "had recorded $0.20 cached for Claude Sonnet 5.5", "Claude Sonnet 5.5의 캐시 요율을 $0.20으로 기록"),
+             ("and that nothing says why it differs", "whether that rate changed or was misread is not known",
+              "요율이 바뀐 것인지 전에 잘못 읽은 것인지는 알 수 없습니다"),
              ("the direction of the fixes' bias", "favours the Claude models compared here", "여기서 비교한 Claude 모델들에 유리"),
              ("served_models was not seen to show a switch", "that it shows there is not verified", "거기에 나타나는지는 검증되지 않았습니다"),
              ("the refused review moves three readings", "over the bar in the three that do not", "결정하지 않는 위의 셋은 기준 위로"))
