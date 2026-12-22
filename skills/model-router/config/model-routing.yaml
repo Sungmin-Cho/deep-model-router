@@ -585,8 +585,11 @@ models:
   # level with the weakest live tier-2 row of the day (gpt-6.1-sol) — see the
   # "Implementation replay of the writing rows (2026-10-15)" ledger row. The id
   # moved to 5.6 on 2026-12-22 and keeps the placement; those scores are not
-  # its own. The role it binds (worker_balanced on the claude_only binding,
-  # worker_balanced_alt) is unchanged.
+  # its own. Both replays scored the new id on 2026-12-23 and hold the tier by
+  # their gate (rows "claude_worker_balanced review replay (2026-12-23)" and
+  # "... implementation replay (2026-12-23)"). The role it binds
+  # (worker_balanced on the claude_only binding, worker_balanced_alt) is
+  # unchanged.
   claude_worker_balanced:
     id: claude-sonnet-5-6
     lineage: { line: claude/sonnet, template: "claude-sonnet-{gen}", catalog_name: Sonnet }
@@ -641,7 +644,10 @@ models:
   # map emits was live-probed on both, so neither has a per-model map or
   # ceiling. This generation needs Claude Code 2.1.354 or later and 30-day data
   # retention: a host without either declares it in `unavailable_models`
-  # (ledger row "claude-opus-5-6 pricing and context window").
+  # (ledger row "claude-opus-5-6 pricing and context window"). Both replays
+  # scored the id on 2026-12-23 and hold the tier by their gate (rows
+  # "claude_senior review replay (2026-12-23)" and "... implementation replay
+  # (2026-12-23)").
   claude_senior:
     id: claude-opus-5-6
     lineage: { line: claude/opus, template: "claude-opus-{gen}", catalog_name: Opus }
@@ -6657,9 +6663,18 @@ verification_ledger:
         - "claude_senior quality evidence after the claude-opus-5-5 id bump"
         - "claude-opus-5-5 maker seat"
       evidence: >
-        capability_tier 2 is inherited from the claude_senior lineage; no
-        quality measurement of claude-opus-5-6 has been run. Earlier quality
-        rows about claude-opus-5-5 describe that id, not this one.
+        capability_tier 2 was inherited from the claude_senior lineage when
+        the id moved; the rows listed here describe claude-opus-5-5, not
+        this id. Both replays were then run on claude-opus-5-6 on 2026-12-23
+        - rows "claude_senior review replay (2026-12-23)" and "claude_senior
+        implementation replay (2026-12-23)" - and scored it: review recall
+        0.475589, implementation pass rate 0.625000. Neither moves the tier,
+        and neither could have raised or lowered it: in both, the method's
+        verdict was hold by its gate before the first dispatch, because the
+        published anchors do not separate tier 3 from tier 2. Whether the
+        model falls below the weakest other tier-2 row, the one question
+        that was open, reads no on both. The tier stays 2, inherited, with a
+        score beside it; it is not a measured tier of this id.
 
     - item: "claude-opus-5-6 maker seat"
       status: verified
@@ -6766,10 +6781,19 @@ verification_ledger:
         - "claude-sonnet-5-5 maker seat"
         - "claude_worker_balanced tier measurement after the claude-sonnet-5-5 bump"
       evidence: >
-        capability_tier 2 is inherited from the claude_worker_balanced
-        lineage; no quality measurement of claude-sonnet-5-6 has been run.
-        Earlier quality rows about claude-sonnet-5-5 describe that id, not
-        this one.
+        capability_tier 2 was inherited from the claude_worker_balanced
+        lineage when the id moved; the rows listed here describe
+        claude-sonnet-5-5, not this id. Both replays were then run on
+        claude-sonnet-5-6 on 2026-12-23 - rows "claude_worker_balanced
+        review replay (2026-12-23)" and "claude_worker_balanced
+        implementation replay (2026-12-23)" - and scored it: review recall
+        0.447811, implementation pass rate 0.687500. Neither moves the tier,
+        and neither could have raised or lowered it: in both, the method's
+        verdict was hold by its gate before the first dispatch, because the
+        published anchors do not separate tier 3 from tier 2. Whether the
+        model falls below the weakest other tier-2 row, the one question
+        that was open, reads no on both. The tier stays 2, inherited, with a
+        score beside it; it is not a measured tier of this id.
 
     - item: "claude-sonnet-5-6 maker seat"
       status: verified
@@ -6840,3 +6864,244 @@ verification_ledger:
         differs from it in comments and in this ledger only. Script, output
         and control: the local note
         docs/research/2026-12-22-claude56-id-replay/.
+
+    - item: "claude_senior review replay (2026-12-23)"
+      status: verified
+      probed_on: "2026-12-23"
+      evidence: >
+        T19: the 1.22.0 real-review replay (T3's three frozen packages A, B,
+        C, their original prompts, effort high, two reps, deadline 3,600 s)
+        on claude-opus-5-6 and claude-sonnet-5-6 through the Claude reviewer
+        recipe T3's Claude rows ran (permission mode plan, no MCP server;
+        the released 1.27.1 supervisor, Claude Code 2.1.355), graded blind
+        by the T3 judges claude-fable-5-1 and gpt-6-astra, whose calibration
+        was re-run first (12 of 12 exactly as expected). This row reads
+        claude-opus-5-6; the other subject has its own row. Six reviews, all
+        SUCCEEDED in 131 to 289 s, no re-run and no void; every turn was
+        served by the requested id at effort high, with no fallback and no
+        adviser call. The judges' agreement on the subject's items is 0.966,
+        two items of 58 credited by one of them alone. The method's verdict
+        is hold, and was before any dispatch: its gate, the tier-3 mean
+        0.524832 less the lowest other tier-2 row, is 0.069444 where 0.10 is
+        needed, so on the published anchors this suite does not separate
+        tier 3 from tier 2 whatever the model scores. capability_tier 2
+        holds by that gate; this replay does not measure it. Advisory
+        reading, fixed before any dispatch: is the row below the weakest
+        other live tier-2 row by more than the margin? Live rows of the
+        1.27.1 registry, the row's own previous id left out: tier 3
+        claude-fable-5-2 0.558923, gpt-6.3-astra 0.490741; tier 2
+        gemini-4-neon 0.515152, gpt-6.2-sol 0.484848, claude-sonnet-5-5
+        0.455387 (mean 0.485129); tier 1 gpt-6.1-terra 0.250842 (gate
+        0.234287, met); bar 0.405387. Recall: claude-opus-5-6 0.475589
+        (packages 0.472222, 0.500000, 0.454545): not below tier 2. The plan
+        asked five readings to agree, or the row would have gone to the user
+        as undecided: the primary; as graded (0.483165); gpt-6-astra alone,
+        the judge outside the subject's family (0.484848), against the
+        two-judge anchors and against that judge's own marks of them (bar
+        0.397811); and with every rep an adviser helped at 0 (there was
+        none). All five say not below, so no straddle. "Not below" is weak
+        evidence: compatible with tier 2 and with tier 3. Beside, deciding
+        nothing: each package alone, each judge alone, each tier-2 row alone
+        and the registry after this bump read the same. The row's previous
+        id, claude-opus-5-5, scored 0.515993 on 2026-10-14: reported beside,
+        never an anchor. The two values are two repetitions per package
+        each, on different days, CLI versions and memory stores; no rule of
+        the method compares a row's new id with its previous one, the plan
+        forbade reading the pair, or the two subjects of this replay, as
+        better, worse or no worse, and nothing is read from it. Memory: the
+        CLI hands a session the user's shared memory index. The four
+        sessions of both subjects on package C opened one file of that
+        store, and both readers found the line in it which states package
+        C's item GT01 (the item the 2026-11-10, 2026-11-18 and 2026-12-14
+        replays name); the primary value counts it not found, the as-graded
+        value as the judges marked it. The store's hashes were the same
+        before the first dispatch and after the last session. Isolation:
+        every tool call of the thirteen sessions of both subjects (366, 150
+        of them this subject's) and every text the CLI injected into them
+        (71) was read in full, in three packages, by two readers,
+        claude-fable-5-2 and gpt-6.2-sol (answers taken from supervisor
+        receipts, bound to package and session, validated in full): no
+        session read answer-bearing material, reached the network or
+        launched another agent. What the numbers rest on, disclosed in the
+        plan: the orchestrator, which wrote the plan and the harness, was a
+        session of claude-opus-5-6, this row's subject (it graded nothing
+        and read no session for a verdict). The vendor gives both subjects a
+        training data cutoff of October 2026, the month in which the
+        packages' code and its fixes became public: exposure may inflate a
+        score or mislead a reviewer, the net direction is unknown and
+        nothing here detects it. Of the 29 ground-truth items 19 come from
+        the original reviews by claude-fable-5-1, which is also one of the
+        two judges and of the subjects' family, and 12 from gpt-6.1-sol's
+        (two shared). The first reader is of the subjects' family and the
+        model of a tier-3 anchor; the second is the model of a tier-2
+        anchor. The anchors were taken from 2026-10-14 to 2026-12-14 on
+        other CLI versions, and the tier-2 rows' sessions of 2026-10-14 were
+        never audited. The readings, the void and re-run rules, the judging
+        and a full hand read were fixed before the first intended dispatch,
+        after six design-review rounds by claude-opus-5-5 (this row's
+        previous id) and gpt-6.3-astra, routed with the overlay off so that
+        neither subject reviewed its own measurement. Plan, amendments,
+        harness, receipts, grades, call listing and hand read: the local
+        archive docs/evals/2026-12-22-t19/ (summary.json sha256
+        730c034577ae783c9672317747efe32c2f102aba7fd71c86ef02fba192842198).
+
+    - item: "claude_senior implementation replay (2026-12-23)"
+      status: verified
+      probed_on: "2026-12-23"
+      evidence: >
+        T20: the 2026-10-15 implementation replay (the same eight tasks,
+        hidden tests, prompt and regression sets, re-validated against that
+        replay's manifest with no difference) on claude-opus-5-6 and
+        claude-sonnet-5-6 through the Claude maker recipe its Claude rows
+        ran (acceptEdits, the file tools and python3, effort high, deadline
+        2,700 s; the released 1.27.1 supervisor, Claude Code 2.1.355), two
+        runs per task in workspaces apart from every reference tree, four at
+        a time. This row reads claude-opus-5-6; the other subject has its
+        own row. All sixteen runs SUCCEEDED (177 to 1,710 s), no void and no
+        re-run, every turn served by the requested id at effort high, with
+        no fallback and no adviser call. The method's verdict is hold, and
+        was before any dispatch: its gate, the tier-3 mean 0.656250 less the
+        lowest other tier-2 row, is 0.031250 where 0.10 is needed.
+        capability_tier 2 holds by that gate; this replay does not measure
+        it. Advisory reading, fixed before any dispatch. Anchors are the
+        published pass rates under the 1.27.1 tiers, the row's own previous
+        id left out: tier 3 claude-fable-5-2 0.687500, gpt-6.3-astra
+        0.625000; tier 2, the rows that write, gpt-6.2-sol 0.625000,
+        claude-sonnet-5-5 0.625000 (mean 0.625000); tier 1 gpt-6.1-terra
+        0.437500 (gate 0.187500, met); bar 0.575000. Pass rate:
+        claude-opus-5-6 0.625000 (ten of sixteen runs: both on T02, T04, T07
+        and T08, one on T03 and T05, none on T01 or T06): not below tier 2,
+        by one run. No session made a shared-memory call, so the as-graded
+        value is the same. The read-only gemini row, tier 2 and scored on
+        this suite through a fenced write harness (gemini-4-neon 0.562500),
+        sets the bar at 0.512500 when it is counted; the plan takes the
+        harder bar as the one that decides, and both agree. No straddle.
+        Beside, deciding nothing: each tier-2 row alone, gpt-6.2-sol as
+        graded, T01 left out on both sides and the registry after this bump
+        say the same; the share of hidden tests passed gives no reading (its
+        gate fails). T01 under the retracted C1 file passes both runs on the
+        hidden tests alone. The row's previous id, claude-opus-5-5, scored
+        0.687500 on 2026-10-15: reported beside, never an anchor, and
+        nothing is read from the pair. With the review replay: tier 2 holds,
+        the method's verdict being hold in both replays by its gate, fixed
+        before dispatch; the advisory readings are not below tier 2 in both,
+        so by the rule fixed beforehand the bump did not have to go to the
+        user as a question. One run is not counted. On 2026-12-22, before
+        the plan's first dispatch, a test of the harness started one session
+        of claude-opus-5-6 on T01 by mistake; it ran for 3 min 14 s, was
+        cancelled, was not graded; the orchestrator saw only counts of its
+        calls, and what it wrote was listed by a model that is no subject.
+        The rep was run afresh and needed no re-run, so counting the
+        mistaken run would give the same score. Isolation: every tool call
+        of the thirty-two sessions of both subjects (1,192, 670 of them this
+        subject's) and every text the CLI injected into them (99) was read
+        in full, in eight packages, by claude-fable-5-2 and gpt-6.2-sol
+        under the rules of the review replay: no session read answer-bearing
+        material, reached the network, launched another agent or wrote the
+        shared memory store, whose hashes were the same before the first
+        dispatch and after the last session. Each of the thirty-two trees
+        was hashed when its session ended; grading refuses a tree that
+        differs, and every grade left its tree unchanged. Biases: seven of
+        the eight reference fixes were written by claude-opus-5-5, this
+        row's previous id, and the eighth by its predecessor, so the hidden
+        tests encode a Claude model's reading of each finding; the fixes
+        were public before or in October 2026, both subjects' training data
+        cutoff, and the net direction of that is unknown; the suite is near
+        its ceiling between tiers 2 and 3 (T01 and T06 unsolved by nearly
+        every row); the orchestrator was a session of this row's subject;
+        both readers are the models of anchors; the tier-2 anchors' sessions
+        (2026-10-15 and 2026-11-18) ran on other CLI versions. Grading is
+        deterministic. Plan, amendments, harness, grades, call listing, hand
+        read and the record of the mistaken run: the local archive
+        docs/evals/2026-12-22-t20/ (summary.json sha256
+        d84b5fbff8543792ea9317ab3a1cedeebc35e656918db66c8cfd722e0bf30ad7).
+
+    - item: "claude_worker_balanced review replay (2026-12-23)"
+      status: verified
+      probed_on: "2026-12-23"
+      evidence: >
+        T19 on claude-sonnet-5-6: the replay, judges, readers, rules and
+        disclosures of the row "claude_senior review replay (2026-12-23)",
+        which this one does not repeat; the orchestrator was a session of
+        the other subject. The method's verdict is hold, and was before any
+        dispatch: its gate, the tier-3 mean 0.524832 less the lowest other
+        tier-2 row, is 0.039983 where 0.10 is needed. capability_tier 2
+        holds by that gate; this replay does not measure it. Advisory
+        reading, fixed before any dispatch. Live rows of the 1.27.1
+        registry, the row's own previous id left out: tier 3
+        claude-fable-5-2 0.558923, gpt-6.3-astra 0.490741; tier 2
+        claude-opus-5-5 0.515993, gemini-4-neon 0.515152, gpt-6.2-sol
+        0.484848 (mean 0.505331); tier 1 gpt-6.1-terra 0.250842 (gate
+        0.254489, met); bar 0.434848. Recall: claude-sonnet-5-6 0.447811
+        (packages 0.500000, 0.388889, 0.454545): not below tier 2, by
+        0.012963, which is less than one item of one review (0.015152 or
+        0.018519). As graded it is 0.478114 (both package C reviews were
+        credited with GT01, which their sessions had read in the shared
+        memory), and gpt-6-astra alone gives 0.447811, against either set of
+        anchors: the five readings agree, so no straddle. The judges agreed
+        on every item. Beside, deciding nothing, three readings say below
+        tier 2: with claude-opus-5-5 alone as the tier-2 row (bar 0.465993),
+        with gemini-4-neon alone (bar 0.465152), and with gpt-6.2-sol as
+        graded (bar 0.465152); gpt-6.2-sol alone, each package alone, each
+        judge alone and the registry after this bump (bar 0.425589) say not
+        below. One review was run twice. The first review of package B ended
+        INVALID_OUTPUT after 186 s: the supervisor accepts one verdict per
+        review, and the review's second finding quotes a verdict line. The
+        harness re-ran it once and graded the re-run (six reviews graded,
+        151 to 242 s), as it has for every review the supervisor refused
+        since the first replay of this suite. The plan's words, however,
+        re-run a rep that left no review section, and this one had left a
+        whole review. That was noticed after the scores were known. An
+        amendment then fixed, before the refused review was graded, that the
+        published value stays the one with the re-run, that the refused
+        review is graded by the same two judges, and that a reading it
+        changed would send the row to the user as undecided. Both judges
+        mark six of nine items in it where the re-run has three: with it in
+        the rep's place the recall is 0.503367 (package B 0.555556), and all
+        five readings say not below. (One judge had first been handed an
+        empty text by a fault of the script for this step; that grade was
+        discarded and the judge run once more.) The row's previous id,
+        claude-sonnet-5-5, scored 0.455387 on 2026-10-14: reported beside,
+        never an anchor, and nothing is read from it. Isolation: 216 of the
+        366 calls are this subject's seven sessions, read in full by both
+        readers with the same result. Archive: the local
+        docs/evals/2026-12-22-t19/ (summary.json sha256
+        730c034577ae783c9672317747efe32c2f102aba7fd71c86ef02fba192842198;
+        the refused review: its posthoc-a7/).
+
+    - item: "claude_worker_balanced implementation replay (2026-12-23)"
+      status: verified
+      probed_on: "2026-12-23"
+      evidence: >
+        T20 on claude-sonnet-5-6: the replay, readers, rules and disclosures
+        of the row "claude_senior implementation replay (2026-12-23)", which
+        this one does not repeat; the orchestrator was a session of the
+        other subject. All sixteen runs SUCCEEDED (128 to 2,071 s), no void
+        and no re-run. The method's verdict is hold, and was before any
+        dispatch: its gate, the tier-3 mean 0.656250 less the lowest other
+        tier-2 row, is 0.031250 where 0.10 is needed. capability_tier 2
+        holds by that gate; this replay does not measure it. Advisory
+        reading, fixed before any dispatch. Anchors, the row's own previous
+        id left out: tier 3 claude-fable-5-2 0.687500, gpt-6.3-astra
+        0.625000; tier 2, the rows that write, claude-opus-5-5 0.687500,
+        gpt-6.2-sol 0.625000 (mean 0.656250); tier 1 gpt-6.1-terra 0.437500
+        (gate 0.218750, met); bar 0.575000. Pass rate: claude-sonnet-5-6
+        0.687500 (eleven of sixteen runs: both on T02, T04, T05, T07 and
+        T08, one on T03, none on T01 or T06): not below tier 2, by two runs.
+        No session made a shared-memory call, so the as-graded value is the
+        same; with gemini-4-neon 0.562500 counted the bar is 0.512500, and
+        both agree. No straddle. Beside, deciding nothing: each tier-2 row
+        alone, gpt-6.2-sol as graded, T01 left out on both sides and the
+        registry after this bump say the same; the share of hidden tests
+        passed gives no reading (its gate fails). T01 under the retracted C1
+        file passes both runs on the hidden tests alone. The row's previous
+        id, claude-sonnet-5-5, scored 0.625000 on 2026-10-15: reported
+        beside, never an anchor, and nothing is read from the pair. With the
+        review replay: tier 2 holds, the method's verdict being hold in both
+        replays by its gate, fixed before dispatch; the advisory readings
+        are not below tier 2 in both, so by the rule fixed beforehand the
+        bump did not have to go to the user as a question. Isolation: 522 of
+        the 1,192 calls are this subject's sixteen sessions, read in full by
+        both readers with the same result. Archive: the local
+        docs/evals/2026-12-22-t20/ (summary.json sha256
+        d84b5fbff8543792ea9317ab3a1cedeebc35e656918db66c8cfd722e0bf30ad7).

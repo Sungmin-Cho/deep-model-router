@@ -253,3 +253,308 @@ def test_the_balanced_rows_comment_does_not_credit_the_new_id_with_the_old_ones_
     comment = " ".join(head[head.rindex("\n\n"):].replace("#", " ").split())
     assert f"both put {_ids('claude_worker_balanced')[1]}, the id this key held then" in comment
     assert "those scores are not its own" in comment and "this model level" not in comment
+
+
+# --------------------------------------------------------------------------- the two replays
+
+from test_claude_architect_bump import _sentences, _tier_claims  # noqa: E402
+
+REPO = SKILL.parent.parent
+PUBLISHED_IN = "1.27.2"
+RUN_DAY = "2026-12-23"
+MARGIN, SEPARATION = 0.05, 0.10
+KINDS = ("review", "implementation")
+SCORED = re.compile(r"([a-z0-9][a-z0-9.\-]*) (0\.\d{6})\b")
+JUDGE = CHAINS["openai_frontier"][0]                 # the judge outside the subjects' family
+# The anchors by their place in each line, as the 1.27.1 registry held them.
+ANCHOR = {"architect": CHAINS["claude_architect"][2], "frontier": CHAINS["openai_frontier"][2],
+          "sol": CHAINS["openai_reasoning"][3], "terra": CHAINS["openai_worker_balanced"][1],
+          "neon": CFG["models"]["gemini_neon"]["id"], "claude_senior": CHAINS["claude_senior"][1],
+          "claude_worker_balanced": CHAINS["claude_worker_balanced"][1]}
+OTHER = {"claude_senior": "claude_worker_balanced", "claude_worker_balanced": "claude_senior"}
+# where the ledger first recorded each anchor's score, or repeated it before this bump
+HELD_IN = {"architect": "claude_architect {} replay (2026-11-10)", "frontier": "openai_frontier {} replay (2026-12-14)"}
+NAME = {"claude_senior": "Claude Opus 5.6", "claude_worker_balanced": "Claude Sonnet 5.6"}
+
+
+def _item(key: str, kind: str) -> str:
+    return f"{key} {kind} replay ({RUN_DAY})"
+
+
+def _scores(text: str) -> dict:
+    """`<registry id> <score>` pairs as a row records them (six places), first mention each."""
+    ids = {m["id"] for m in CFG["models"].values()} | set(ANCHOR.values())
+    out = {}
+    for mid, value in SCORED.findall(text):
+        if mid in ids:
+            out.setdefault(mid, float(value))
+    return out
+
+
+def _num(rx: str, text: str) -> float:
+    found = re.search(rx, text)
+    assert found, rx
+    return float(found.group(1))
+
+
+def _tier2(key: str, kind: str, s: dict) -> list:
+    """The other live tier-2 rows; the read-only gemini row counts on the review replay only."""
+    return [s[ANCHOR[OTHER[key]]], s[ANCHOR["sol"]]] + ([s[ANCHOR["neon"]]] if kind == "review" else [])
+
+
+def _bar(key: str, kind: str) -> float:
+    return min(_tier2(key, kind, _scores(_text(_item(key, kind))))) - MARGIN
+
+
+@pytest.mark.parametrize("kind", KINDS)
+@pytest.mark.parametrize("key", KEYS)
+def test_a_replay_row_rederives_its_verdict_and_its_advisory(key, kind):
+    """Hold by the gate (tier-3 mean over the lowest other tier-2 row), whatever the subject
+    scores; then the advisory: not below the lowest other tier-2 row less the margin."""
+    new, old = _ids(key)
+    row, text = LEDGER[_item(key, kind)], _text(_item(key, kind))
+    assert row["status"] == "verified" and row["probed_on"] == RUN_DAY
+    assert re.search(r"summary\.json sha256 [0-9a-f]{64}[);]", text)
+    s = _scores(text)
+    tier2, tier3 = _tier2(key, kind, s), (s[ANCHOR["architect"]] + s[ANCHOR["frontier"]]) / 2
+    # the method's gate fails, and the row says it was known beforehand and measures nothing
+    assert abs(_num(r"tier-3 mean (0\.\d{6})", text) - tier3) < 2e-6
+    gate = _num(r"lowest other tier-2 row, is (0\.\d{6}) where 0\.10 is needed", text)
+    assert abs(gate - (tier3 - min(tier2))) < 2e-6 and gate < SEPARATION
+    assert "verdict is hold, and was before any dispatch" in text
+    assert "capability_tier 2 holds by that gate; this replay does not measure it" in text
+    # the advisory
+    assert abs(_num(r"\(mean (0\.\d{6})\)", text) - sum(tier2) / len(tier2)) < 2e-6
+    a_gate = _num(r"\(gate (0\.\d{6}), met\)", text)
+    assert abs(a_gate - (sum(tier2) / len(tier2) - s[ANCHOR["terra"]])) < 2e-6 and a_gate >= SEPARATION
+    bar = _num(r"met\); bar (0\.\d{6})", text)
+    assert abs(bar - (min(tier2) - MARGIN)) < 2e-6 and s[new] >= bar
+    assert re.search(rf"{re.escape(new)} {s[new]:.6f} \([^)]*\): not below tier 2", text)
+    assert "traddle" in text
+    # the previous id: beside, with the value earlier rows hold, and never an anchor
+    was = _num(rf"previous id, {re.escape(old)}, scored (0\.\d{{6}})", text)
+    assert was == _scores(_text(HELD_IN["architect"].format(kind)))[old]
+    assert old not in s and "never an anchor" in text and "nothing is read from" in text
+
+
+@pytest.mark.parametrize("kind", KINDS)
+@pytest.mark.parametrize("key", KEYS)
+def test_the_anchors_are_the_scores_earlier_rows_published(key, kind):
+    s = _scores(_text(_item(key, kind)))
+    earlier = _scores(_text(HELD_IN["frontier"].format(kind)))
+    for name in ("frontier", "sol", "terra", "neon", OTHER[key]):
+        assert s[ANCHOR[name]] == earlier[ANCHOR[name]], name
+    assert s[ANCHOR["architect"]] == _scores(_text(HELD_IN["architect"].format(kind)))[ANCHOR["architect"]]
+
+
+@pytest.mark.parametrize("key", KEYS)
+def test_the_review_score_is_the_mean_of_the_packages(key):
+    new, _old = _ids(key)
+    text = _text(_item(key, "review"))
+    s = _scores(text)[new]
+    packages = [float(v) for v in re.search(rf"{re.escape(new)} {s:.6f} \(packages ([^)]*)\)", text).group(1).split(", ")]
+    assert len(packages) == 3 and abs(sum(packages) / 3 - s) < 2e-6
+
+
+def test_the_implementation_scores_are_whole_runs_and_their_distance_is_stated():
+    words = {"claude_senior": ("ten", 10, "by one run"), "claude_worker_balanced": ("eleven", 11, "by two runs")}
+    for key, (word, runs, by) in words.items():
+        text, s = _text(_item(key, "implementation")), _scores(_text(_item(key, "implementation")))
+        assert s[_ids(key)[0]] == runs / 16 and f"({word} of sixteen runs" in text
+        assert f"not below tier 2, {by}" in text
+        above = next(n for n in range(17) if (runs - n) / 16 < _bar(key, "implementation"))
+        assert above == {"by one run": 1, "by two runs": 2}[by]
+
+
+def test_the_sonnet_review_margin_and_the_readings_below_are_published():
+    """Its primary clears the bar by less than one item, and three sensitivities that decide
+    nothing read below: the ledger and every published text say both."""
+    key = "claude_worker_balanced"
+    new, _old = _ids(key)
+    text = _text(_item(key, "review"))
+    s = _scores(text)
+    margin = _num(r"not below tier 2, by (0\.\d{6}), which is less than one item", text)
+    assert abs(margin - (s[new] - _bar(key, "review"))) < 2e-6
+    assert margin < min(1 / 11, 1 / 9) / 6                     # one item, one review of two, one package of three
+    bars = [_num(rx, text) for rx in (r"tier-2 row \(bar (0\.\d{6})\)", re.escape(ANCHOR["neon"]) + r" alone \(bar (0\.\d{6})\)",
+                                      re.escape(ANCHOR["sol"]) + r" as graded \(bar (0\.\d{6})\)")]
+    assert abs(bars[0] - (s[ANCHOR["claude_senior"]] - MARGIN)) < 2e-6
+    assert abs(bars[1] - (s[ANCHOR["neon"]] - MARGIN)) < 2e-6
+    assert all(s[new] < b for b in bars) and "deciding nothing, three readings say below tier 2" in text
+    assert "less than one finding" in _changelog("CHANGELOG.md") and "three readings" in _changelog("CHANGELOG.md")
+    assert "지적 하나가 안 되는 차이" in _changelog("CHANGELOG.ko.md") and "판독 중 셋은" in _changelog("CHANGELOG.ko.md")
+    assert "less than one finding of one review. Three readings" in _section()
+
+
+def test_the_review_that_was_run_again_is_disclosed_with_the_value_it_would_give():
+    key = "claude_worker_balanced"
+    text = _text(_item(key, "review"))
+    with_it = _num(r"in the rep's place the recall is (0\.\d{6})", text)
+    a, b, c = (float(v) for v in re.search(r"\(packages ([^)]*)\)", text).group(1).split(", "))
+    b_then = _num(r"\(package B (0\.\d{6})\)", text)
+    assert abs(b_then - (b + (6 - 3) / 9 / 2)) < 2e-6          # six items in place of three, in one review of two
+    assert abs(with_it - (a + b_then + c) / 3) < 2e-6 and with_it > _scores(text)[_ids(key)[0]]
+    assert "noticed after the scores were known" in text and "discarded and the judge run once more" in text
+    for where, words in {"CHANGELOG.md": "raise the model's review figure to 50%",
+                         "CHANGELOG.ko.md": "이 모델의 리뷰 수치는 50%"}.items():
+        assert words in _changelog(where), where
+    assert "With it in place the model recalls 50%" in _section()
+
+
+@pytest.mark.parametrize("key", KEYS)
+def test_the_tier_did_not_move_and_the_quality_row_says_why(key):
+    new, old = _ids(key)
+    assert _row(key)["capability_tier"] == TIER
+    row = LEDGER[f"{key} quality evidence after the {new} id bump"]
+    text = " ".join(row["evidence"].split())
+    for kind in KINDS:
+        assert _item(key, kind) in text
+        assert f"{_scores(_text(_item(key, kind)))[new]:.6f}" in text
+    assert "not a measured tier" in text and "hold by its gate before the first dispatch" in text
+    assert f"{key} quality evidence after the {old} id bump" in row["supersedes"]
+
+
+def _changelog(name: str) -> str:
+    text = (REPO / name).read_text()
+    start = text.index(f"## [{PUBLISHED_IN}]")
+    return text[start:text.index("\n## [", start + 1)]
+
+
+def _profile() -> str:
+    return (SKILL / "references" / "model-profiles.md").read_text()
+
+
+def _raw_section() -> str:
+    text = _profile()
+    a = text.index(f"## The Claude senior and balanced seats' replays on {RUN_DAY}")
+    end = text.find("\n## ", a + 1)
+    return text[a:end if end != -1 else len(text)]
+
+
+def _section() -> str:
+    return " ".join(_raw_section().split())
+
+
+def _published() -> dict:
+    out = {"profile": _raw_section(), "CHANGELOG.md": _changelog("CHANGELOG.md"),
+           "CHANGELOG.ko.md": _changelog("CHANGELOG.ko.md")}
+    return out | {_item(k, kind): _text(_item(k, kind)) for k in KEYS for kind in KINDS}
+
+
+def test_nothing_published_says_a_tier_was_measured_or_supported():
+    """Tier 2 is what the gate left in place. A tripwire for a claim word next to it."""
+    claim = re.compile(r"\b(?:confirm\w*|support\w*|validat\w*|prov(?:e|es|ed|en)|measured? (?:at|as|to be))\b"
+                       r"|입증|뒷받침|확인됐|측정된 tier", re.I)
+    for where, text in _published().items():
+        assert not _tier_claims(text), (where, _tier_claims(text))
+        for sentence in _sentences(text):
+            if re.search(r"\btier[ -]2\b", sentence, re.I):
+                assert not claim.search(sentence), (where, sentence)
+
+
+def test_nothing_published_ranks_the_generations_or_the_two_subjects():
+    """The plan forbade reading a new id against its previous one, or the two new ids against
+    each other. A tripwire for ranking words next to a subject's name, not a proof."""
+    names = r"(?:Opus|Sonnet) 5\.6|claude-(?:opus|sonnet)-5-6|previous (?:model|generation|id)|predecessor|전 세대|이전 세대"
+    words = (r"\b(?:better|worse|improv\w*|regress(?:ed|es)?|declin\w*|outperform\w*|stronger|weaker than)\b"
+             r"|더 낫|더 나쁘|향상|하락|후퇴|개선")
+    for where, text in _published().items():
+        for sentence in _sentences(text):
+            if re.search(names, sentence) and re.search(words, sentence, re.I):
+                assert re.search(r"forbade|ruled out|not read|nothing is read", sentence), (where, sentence)
+
+
+def _pct(value: float) -> int:
+    return int(100 * value + 0.5)                              # half up
+
+
+def test_the_published_percentages_are_the_ledgers_scores():
+    s = {(k, kind): _scores(_text(_item(k, kind))) for k in KEYS for kind in KINDS}
+    own = {(k, kind): _pct(s[k, kind][_ids(k)[0]]) for k in KEYS for kind in KINDS}
+    bar = {(k, kind): round(100 * _bar(k, kind), 1) for k in KEYS for kind in KINDS}
+    was = {(k, kind): _pct(_num(rf"previous id, {re.escape(_ids(k)[1])}, scored (0\.\d{{6}})", _text(_item(k, kind))))
+           for k in KEYS for kind in KINDS}
+    O, S = KEYS
+    alone = [_pct(_num(r"family \((0\.\d{6})\)", _text(_item(O, "review")))),
+             _pct(_num(re.escape(JUDGE) + r" alone gives (0\.\d{6})", _text(_item(S, "review"))))]
+    graded = [_pct(_num(r"as graded \((0\.\d{6})\)", _text(_item(O, "review")))),
+              _pct(_num(r"As graded it is (0\.\d{6})", _text(_item(S, "review"))))]
+    assert (own[O, "review"], own[S, "review"], own[O, "implementation"], own[S, "implementation"]) == (48, 45, 63, 69)
+    assert alone == [48, 45] and graded == [48, 48]
+    at = lambda who, kind: _pct(s[O, kind][ANCHOR[who]])            # noqa: E731
+    readings = [own[O, "review"], bar[O, "review"], own[S, "review"], bar[S, "review"],
+                bar[O, "implementation"], own[O, "implementation"], own[S, "implementation"]]
+    assert bar[O, "implementation"] == bar[S, "implementation"]
+    want = [[own[O, "review"], own[S, "review"], at("architect", "review"), at("neon", "review"),
+             at("frontier", "review"), at("sol", "review")],
+            [own[O, "implementation"], own[S, "implementation"], at("architect", "implementation"),
+             at("frontier", "implementation")],
+            readings,
+            [was[O, "review"], was[O, "implementation"], was[S, "review"], was[S, "implementation"]],
+            alone]
+    assert at("frontier", "implementation") == at("sol", "implementation")      # the pair the text joins
+    num = r"(\d+(?:\.\d+)?)%"
+    en = [rf"Opus 5\.6 recalls {num} and Claude Sonnet 5\.6 {num} \(Claude Fable 5\.2 {num}, Gemini 4 Neon {num}, "
+          rf"GPT-6\.3 Astra {num}, GPT-6\.2 Sol {num}\)",
+          rf"passes {num} of its runs and Claude Sonnet 5\.6 {num} \(Claude Fable 5\.2 {num}, GPT-6\.3 Astra and GPT-6\.2 Sol {num}\)",
+          None,
+          rf"Claude Opus 5\.5 scored {num} and {num} on the same replays in October and Claude Sonnet 5\.5 {num} and {num}",
+          rf"the other judge alone gives {num} and {num}"]
+    ko = [rf"recall은 Claude Opus 5\.6이 {num}, Claude Sonnet 5\.6이 {num}입니다\(Claude Fable 5\.2 {num}, Gemini 4 Neon {num}, "
+          rf"GPT-6\.3 Astra {num}, GPT-6\.2 Sol {num}\)",
+          rf"Claude Opus 5\.6이 실행의 {num}, Claude Sonnet 5\.6이 {num}를 통과했습니다\(Claude Fable 5\.2 {num}, "
+          rf"GPT-6\.3 Astra와 GPT-6\.2 Sol {num}\)",
+          None,
+          rf"10월에 Claude Opus 5\.5는 {num}와 {num}, Claude Sonnet 5\.5는 {num}와 {num}였습니다",
+          rf"다른 심판 단독으로는 {num}와 {num}"]
+    for name, patterns in (("CHANGELOG.md", en), ("CHANGELOG.ko.md", ko)):
+        text = _changelog(name)
+        for rx, numbers in zip(patterns, want):
+            if rx:
+                m = re.search(rx, text)
+                assert m and [float(g) for g in m.groups()] == numbers, (name, rx, m and m.groups())
+    m = re.search(rf"\(reviews: {num} against a {num} bar and {num} against {num}; fixes: {num} and {num} against {num}\)",
+                  _changelog("CHANGELOG.md"))
+    assert [float(g) for g in m.groups()] == readings[:4] + readings[5:] + readings[4:5]
+    m = re.search(rf"\(리뷰: 기준 {num} 대비 {num}, 기준 {num} 대비 {num}\. 수정: 기준 {num} 대비 {num}와 {num}\)",
+                  _changelog("CHANGELOG.ko.md"))
+    assert [float(g) for g in m.groups()] == [readings[n] for n in (1, 0, 3, 2, 4, 5, 6)]
+    assert "as graded both are 48%" in _changelog("CHANGELOG.md") and "채점된 그대로는 둘 다 48%" in _changelog("CHANGELOG.ko.md")
+
+
+def test_the_profiles_table_and_seat_sentence_are_the_ledgers_scores():
+    rows = re.findall(r"^\| (Review recall|Implementation pass rate) \| (Claude \w+ 5\.6) \| (.*) \|$", _raw_section(), re.M)
+    assert len(rows) == 4
+    for label, model, rest in rows:
+        key = next(k for k, n in NAME.items() if n == model)
+        kind = "review" if label.startswith("Review") else "implementation"
+        s = _scores(_text(_item(key, kind)))
+        cells = [[float(x) for x in re.findall(r"([\d.]+)%", c)] for c in rest.split(" | ")]
+        assert cells == [[_pct(s[_ids(key)[0]])], [_pct(s[ANCHOR["architect"]]), _pct(s[ANCHOR["frontier"]])],
+                         sorted((_pct(v) for v in _tier2(key, kind, s)), reverse=True),
+                         [_pct(s[ANCHOR["terra"]])], [round(100 * _bar(key, kind), 1)]], (label, model)
+    text = _profile()
+    a = text.index("### The Claude senior seat")
+    seat = " ".join(text[a:text.index("\n### ", a + 1)].split())
+    if CFG["models"]["claude_senior"]["id"] != _ids("claude_senior")[0]:
+        return                                                  # a later bump rewrote the seat's section
+    m = re.search(r"(\d+)% review recall against a ([\d.]+)% bar, and (\d+)% of implementation runs against ([\d.]+)%", seat)
+    r, i = (_scores(_text(_item("claude_senior", kind)))[_ids("claude_senior")[0]] for kind in KINDS)
+    assert [float(g) for g in m.groups()] == [_pct(r), round(100 * _bar("claude_senior", "review"), 1),
+                                              _pct(i), round(100 * _bar("claude_senior", "implementation"), 1)]
+
+
+def test_what_a_reader_must_know_of_the_measurement_is_in_every_published_text():
+    """Who measured, the training overlap and the run that is not counted."""
+    want = {"CHANGELOG.md": ("runs on Claude Opus 5.6, one of the two measured models", "training data reaches October 2026",
+                             "3 minutes 14 seconds", "19 of the 29"),
+            "CHANGELOG.ko.md": ("측정한 두 모델 중 하나인 Claude Opus 5.6", "학습 데이터는 2026년 10월까지", "3분 14초", "29건 중 19건")}
+    for name, words in want.items():
+        for w in words:
+            assert w in _changelog(name), (name, w)
+    for w in ("runs on Claude Opus 5.6, one of the two measured models", "training cutoff of October 2026",
+              "3 minutes 14 seconds", "Nineteen of the 29"):
+        assert w in _section(), w
+    ledger = _text(_item("claude_senior", "review")) + _text(_item("claude_senior", "implementation"))
+    for w in ("this row's subject", "training data cutoff of October 2026", "3 min 14 s", "19 come from"):
+        assert w in ledger, w
