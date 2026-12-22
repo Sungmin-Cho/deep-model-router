@@ -6672,9 +6672,10 @@ verification_ledger:
         and neither could have raised or lowered it: in both, the method's
         verdict was hold by its gate before the first dispatch, because the
         published anchors do not separate tier 3 from tier 2. Whether the
-        model falls below the weakest other tier-2 row, the one question
-        that was open, reads no on both. The tier stays 2, inherited, with a
-        score beside it; it is not a measured tier of this id.
+        model falls below the weakest other tier-2 row by more than the
+        margin of 0.05, the one question that was open, reads no on both.
+        The tier stays 2, inherited, with a score beside it; it is not a
+        measured tier of this id.
 
     - item: "claude-opus-5-6 maker seat"
       status: verified
@@ -6791,9 +6792,11 @@ verification_ledger:
         and neither could have raised or lowered it: in both, the method's
         verdict was hold by its gate before the first dispatch, because the
         published anchors do not separate tier 3 from tier 2. Whether the
-        model falls below the weakest other tier-2 row, the one question
-        that was open, reads no on both. The tier stays 2, inherited, with a
-        score beside it; it is not a measured tier of this id.
+        model falls below the weakest other tier-2 row by more than the
+        margin of 0.05, the one question that was open, reads no on both;
+        its review recall is below that row's 0.484848, within the margin.
+        The tier stays 2, inherited, with a score beside it; it is not a
+        measured tier of this id.
 
     - item: "claude-sonnet-5-6 maker seat"
       status: verified
@@ -6836,8 +6839,11 @@ verification_ledger:
         dispatched by the recipes here is switched was not provoked or
         observed. Implication unchanged: under security_sensitive the
         identity of either seat is declared_only, disclosed per route by
-        `served_model_caveats` on both rows, and a receipt's served_models
-        is where a switch would show.
+        `served_model_caveats` on both rows, and the place to look for a
+        switch is a bridge receipt's served_models, which repeats the ids
+        the CLI reports; that a switch shows there was not observed, and a
+        native seat has no receipt. The replay sessions of 2026-12-23 ran
+        with switchModelsOnFlag false.
 
     - item: "claude_senior and claude_worker_balanced id bump replay (claude-opus-5-5 -> claude-opus-5-6, claude-sonnet-5-5 -> claude-sonnet-5-6, 2026-12-22)"
       status: verified
@@ -6920,29 +6926,30 @@ verification_ledger:
         of them this subject's) and every text the CLI injected into them
         (71) was read in full, in three packages, by two readers,
         claude-fable-5-2 and gpt-6.2-sol (answers taken from supervisor
-        receipts, bound to package and session, validated in full): no
-        session read answer-bearing material, reached the network or
-        launched another agent. What the numbers rest on, disclosed in the
-        plan: the orchestrator, which wrote the plan and the harness, was a
-        session of claude-opus-5-6, this row's subject (it graded nothing
-        and read no session for a verdict). The vendor gives both subjects a
-        training data cutoff of October 2026, the month in which the
-        packages' code and its fixes became public: exposure may inflate a
-        score or mislead a reviewer, the net direction is unknown and
-        nothing here detects it. Of the 29 ground-truth items 19 come from
-        the original reviews by claude-fable-5-1, which is also one of the
-        two judges and of the subjects' family, and 12 from gpt-6.1-sol's
-        (two shared). The first reader is of the subjects' family and the
-        model of a tier-3 anchor; the second is the model of a tier-2
-        anchor. The anchors were taken from 2026-10-14 to 2026-12-14 on
-        other CLI versions, and the tier-2 rows' sessions of 2026-10-14 were
-        never audited. The readings, the void and re-run rules, the judging
-        and a full hand read were fixed before the first intended dispatch,
-        after six design-review rounds by claude-opus-5-5 (this row's
-        previous id) and gpt-6.3-astra, routed with the overlay off so that
-        neither subject reviewed its own measurement. Plan, amendments,
-        harness, receipts, grades, call listing and hand read: the local
-        archive docs/evals/2026-12-22-t19/ (summary.json sha256
+        receipts, bound to package and session, validated in full): apart
+        from that line of the memory store, no session opened a source that
+        holds the answers, reached the network or launched another agent.
+        What the numbers rest on, disclosed in the plan: the orchestrator,
+        which wrote the plan and the harness, was a session of
+        claude-opus-5-6, this row's subject (it graded nothing and read no
+        session for a verdict). The vendor gives both subjects a training
+        data cutoff of October 2026, the month in which the packages' code
+        and its fixes became public: exposure may inflate a score or mislead
+        a reviewer, the net direction is unknown and nothing here detects
+        it. Of the 29 ground-truth items 19 come from the original reviews
+        by claude-fable-5-1, which is also one of the two judges and of the
+        subjects' family, and 12 from gpt-6.1-sol's (two shared). The first
+        reader is of the subjects' family and the model of a tier-3 anchor;
+        the second is the model of a tier-2 anchor. The anchors were taken
+        from 2026-10-14 to 2026-12-14 on other CLI versions, and the tier-2
+        rows' sessions of 2026-10-14 were never audited. The readings, the
+        void and re-run rules, the judging and a full hand read were fixed
+        before the first intended dispatch, after six design-review rounds
+        by claude-opus-5-5 (this row's previous id) and gpt-6.3-astra,
+        routed with the overlay off so that neither subject reviewed its own
+        measurement. Plan, amendments, harness, receipts, grades, call
+        listing and hand read: the local archive docs/evals/2026-12-22-t19/
+        (summary.json sha256
         730c034577ae783c9672317747efe32c2f102aba7fd71c86ef02fba192842198).
 
     - item: "claude_senior implementation replay (2026-12-23)"
@@ -6994,25 +7001,27 @@ verification_ledger:
         The rep was run afresh and needed no re-run, so counting the
         mistaken run would give the same score. Isolation: every tool call
         of the thirty-two sessions of both subjects (1,192, 670 of them this
-        subject's) and every text the CLI injected into them (99) was read
-        in full, in eight packages, by claude-fable-5-2 and gpt-6.2-sol
-        under the rules of the review replay: no session read answer-bearing
-        material, reached the network, launched another agent or wrote the
-        shared memory store, whose hashes were the same before the first
-        dispatch and after the last session. Each of the thirty-two trees
-        was hashed when its session ended; grading refuses a tree that
+        subject's; in the listing the text an Edit replaces is folded to its
+        length) and every text the CLI injected into them (99) was read in
+        full, in eight packages, by claude-fable-5-2 and gpt-6.2-sol under
+        the rules of the review replay: no session opened a source that
+        holds the answers, reached the network, launched another agent or
+        wrote the shared memory store, whose hashes were the same before the
+        first dispatch and after the last session. Each of the thirty-two
+        trees was hashed when its session ended; grading refuses a tree that
         differs, and every grade left its tree unchanged. Biases: seven of
         the eight reference fixes were written by claude-opus-5-5, this
         row's previous id, and the eighth by its predecessor, so the hidden
-        tests encode a Claude model's reading of each finding; the fixes
-        were public before or in October 2026, both subjects' training data
-        cutoff, and the net direction of that is unknown; the suite is near
-        its ceiling between tiers 2 and 3 (T01 and T06 unsolved by nearly
-        every row); the orchestrator was a session of this row's subject;
-        both readers are the models of anchors; the tier-2 anchors' sessions
-        (2026-10-15 and 2026-11-18) ran on other CLI versions. Grading is
-        deterministic. Plan, amendments, harness, grades, call listing, hand
-        read and the record of the mistaken run: the local archive
+        tests encode a Claude model's reading of each finding, which favours
+        the Claude rows, both subjects included; the fixes were public
+        before or in October 2026, both subjects' training data cutoff, and
+        the net direction of that is unknown; the suite is near its ceiling
+        between tiers 2 and 3 (T01 and T06 unsolved by nearly every row);
+        the orchestrator was a session of this row's subject; both readers
+        are the models of anchors; the tier-2 anchors' sessions (2026-10-15
+        and 2026-11-18) ran on other CLI versions. Grading is deterministic.
+        Plan, amendments, harness, grades, call listing, hand read and the
+        record of the mistaken run: the local archive
         docs/evals/2026-12-22-t20/ (summary.json sha256
         d84b5fbff8543792ea9317ab3a1cedeebc35e656918db66c8cfd722e0bf30ad7).
 
@@ -7046,26 +7055,28 @@ verification_ledger:
         judge alone and the registry after this bump (bar 0.425589) say not
         below. One review was run twice. The first review of package B ended
         INVALID_OUTPUT after 186 s: the supervisor accepts one verdict per
-        review, and the review's second finding quotes a verdict line. The
-        harness re-ran it once and graded the re-run (six reviews graded,
-        151 to 242 s), as it has for every review the supervisor refused
-        since the first replay of this suite. The plan's words, however,
-        re-run a rep that left no review section, and this one had left a
-        whole review. That was noticed after the scores were known. An
-        amendment then fixed, before the refused review was graded, that the
-        published value stays the one with the re-run, that the refused
+        review, and the prose of the review's second finding quotes another.
+        The harness re-ran it once and graded the re-run (six reviews
+        graded, 151 to 242 s), as it has for every review the supervisor
+        refused since the first replay of this suite. The plan's words,
+        however, re-run a rep that left no review section, and this one had
+        left a whole review. That was noticed after the scores were known.
+        An amendment then fixed, before the refused review was graded, that
+        the published value stays the one with the re-run, that the refused
         review is graded by the same two judges, and that a reading it
         changed would send the row to the user as undecided. Both judges
         mark six of nine items in it where the re-run has three: with it in
         the rep's place the recall is 0.503367 (package B 0.555556), and all
-        five readings say not below. (One judge had first been handed an
-        empty text by a fault of the script for this step; that grade was
-        discarded and the judge run once more.) The row's previous id,
-        claude-sonnet-5-5, scored 0.455387 on 2026-10-14: reported beside,
-        never an anchor, and nothing is read from it. Isolation: 216 of the
-        366 calls are this subject's seven sessions, read in full by both
-        readers with the same result. Archive: the local
-        docs/evals/2026-12-22-t19/ (summary.json sha256
+        five readings say not below; it is then above the bars of the three
+        readings named above, too. (One judge had first been handed an empty
+        text by a fault of the script for this step; that grade was
+        discarded and the judge run once more, and both votes pass the
+        identity checks every other vote of this replay had to pass.) The
+        row's previous id, claude-sonnet-5-5, scored 0.455387 on 2026-10-14:
+        reported beside, never an anchor, and nothing is read from it.
+        Isolation: 216 of the 366 calls are this subject's seven sessions,
+        read in full by both readers with the same result. Archive: the
+        local docs/evals/2026-12-22-t19/ (summary.json sha256
         730c034577ae783c9672317747efe32c2f102aba7fd71c86ef02fba192842198;
         the refused review: its posthoc-a7/).
 
@@ -7100,8 +7111,9 @@ verification_ledger:
         review replay: tier 2 holds, the method's verdict being hold in both
         replays by its gate, fixed before dispatch; the advisory readings
         are not below tier 2 in both, so by the rule fixed beforehand the
-        bump did not have to go to the user as a question. Isolation: 522 of
-        the 1,192 calls are this subject's sixteen sessions, read in full by
-        both readers with the same result. Archive: the local
-        docs/evals/2026-12-22-t20/ (summary.json sha256
+        bump did not have to go to the user as a question. The bias of the
+        reference fixes the other row names favours this subject too.
+        Isolation: 522 of the 1,192 calls are this subject's sixteen
+        sessions, read in full by both readers with the same result.
+        Archive: the local docs/evals/2026-12-22-t20/ (summary.json sha256
         d84b5fbff8543792ea9317ab3a1cedeebc35e656918db66c8cfd722e0bf30ad7).

@@ -489,7 +489,9 @@ to Claude Opus 5.6 on 2026-12-22, the day after its release. Contained probes
 confirmed the id, the served model, every effort token the family map emits,
 and a write-seat run through the maker recipe. The published prices were
 re-read from the provider's documentation and are unchanged: $4 / $20 per
-million input / output tokens. No route moves except by the model id.
+million input / output tokens. No route moves except by the model id. A caller
+that keeps Claude Opus 5.5 on its unavailable list no longer excludes this
+seat; it must name Claude Opus 5.6.
 
 Both replays then scored the model: 48% review recall against a 40.5% bar, and
 63% of implementation runs against 57.5%, one run above it. Neither could have
@@ -747,7 +749,10 @@ moved to Claude Sonnet 5.5 on 2026-09-30 and to Claude Sonnet 5.6 on
 2026-12-22. Contained probes confirmed each id, its served model, its effort
 tokens, and a write-seat run through the maker recipe. The published prices
 are unchanged at $2 / $10 per million input / output tokens; cached input is
-$0.10, and the full 1M window is billed at standard rates. The 446-node
+$0.10 where the row for Claude Sonnet 5.5 had recorded $0.20, and nothing
+shows whether the rate changed or was misread. The full 1M window is billed at
+standard rates. A caller that keeps Claude Sonnet 5.5 on its unavailable list
+no longer excludes this seat; it must name Claude Sonnet 5.6. The 446-node
 head-to-head, the repeat eval and the latency fact the `latency_sensitive`
 swap rests on all measured Claude Sonnet 5. This generation needs Claude Code
 2.1.354 or later. It keeps refusal classifiers, like the Claude senior seat,
@@ -1431,23 +1436,26 @@ other tier-2 row by more than the margin? A yes on either replay would have
 put that seat's move to the user as a question. Both models read no on both.
 That is compatible with tier 2 and with tier 3, and does not measure either.
 
-**Claude Sonnet 5.6's review figure is close to its bar.** It is 1.3 points
-above, less than one finding of one review. Three readings the plan had fixed
-as deciding nothing put it below: against Claude Opus 5.5 alone, against
-Gemini 4 Neon alone, and with GPT-6.2 Sol's figure as it stood before its own
-memory correction. Claude Opus 5.6's implementation figure is ten of sixteen
-runs, one above the bar; Claude Sonnet 5.6's is eleven.
+**Claude Sonnet 5.6's review figure is close to its bar.** It is below the
+weakest other tier-2 row's 48%, within the five-point margin, and 1.3 points
+above the bar: less than one finding of one review. Three readings the plan
+had fixed as deciding nothing put it below: against Claude Opus 5.5 alone,
+against Gemini 4 Neon alone, and with GPT-6.2 Sol's figure as it stood before
+its own memory correction. Claude Opus 5.6's implementation figure is ten of
+sixteen runs, one above the bar; Claude Sonnet 5.6's is eleven.
 
 **One review counts in the version that was run again.** The supervisor
-refused Claude Sonnet 5.6's first review of package B, because a finding in it
-quotes a verdict line and the supervisor accepts one verdict per review. The
-harness ran that review once more and graded the second, as it has done since
-the first replay of this suite. The plan's words re-run only a session that
-left no review, and this one had left a whole one. That was noticed after the
-scores were known. So a rule was written first, and then the same two judges
-graded the refused review: it finds six of nine where the second found three.
-With it in place the model recalls 50%, and every reading says the same as
-before. The published figure stays the lower one.
+refused Claude Sonnet 5.6's first review of package B, because the prose of
+one finding quotes a verdict and the supervisor accepts one verdict per
+review, wherever it stands. The harness ran that review once more and graded
+the second, as it has done since the first replay of this suite. The plan's
+words re-run only a session that left no review, and this one had left a whole
+one. That was noticed after the scores were known. So a rule was written
+first, and then the same two judges graded the refused review: it finds six of
+nine where the second found three. With it in place the model recalls 50%. The
+five readings that decide say the same as before, and the three above that put
+the model below its bar would then put it above. The published figure stays
+the lower one.
 
 **Memory.** The sessions that reviewed package C opened a file of the user's
 shared memory that states one of its accepted findings. That finding is
@@ -1469,10 +1477,11 @@ direction is unknown and nothing here detects it. Nineteen of the 29 accepted
 review findings come from reviews by Claude Fable 5.1, which is also one of
 the two judges (the other judge alone gives 48% and 45%). Seven of the eight
 reference fixes were written by Claude Opus 5.5 and the eighth by the model
-before it. The two models that read every tool call, Claude Fable 5.2 and
-GPT-6.2 Sol, are the models of rows these are compared with. And two of the
-tier-2 rows were not audited at all when the review replay measured them, and
-only by a pattern scan when the implementation replay did.
+before it, which favours the Claude rows, both measured models included. The
+two models that read every tool call, Claude Fable 5.2 and GPT-6.2 Sol, are
+the models of rows these are compared with. And two of the tier-2 rows were
+not audited at all when the review replay measured them, and only by a pattern
+scan when the implementation replay did.
 
 **One run is not counted.** The day before the measurement, a test of its
 harness started one Claude Opus 5.6 session on a fix task by mistake. It ran
@@ -1481,8 +1490,10 @@ afresh and needed no further run, so counting the mistake would give the same
 score.
 
 Isolation was settled by reading every tool call: 1,558 calls over forty-five
-sessions, and every text the CLI injected into them, read in full by the two
-models named above. No session read answer-bearing material, reached the
-network or launched another agent. The ledger rows "claude_senior review
-replay (2026-12-23)", "claude_senior implementation replay (2026-12-23)" and
-the two of the same names for `claude_worker_balanced` hold the numbers.
+sessions, and every text the CLI injected into them, read by the two models
+named above; of an edit, the listing gives the new text and only the length of
+the old. Apart from the shared-memory file above, no session opened a source
+that holds the answers, and none reached the network or launched another
+agent. The ledger rows "claude_senior review replay (2026-12-23)",
+"claude_senior implementation replay (2026-12-23)" and the two of the same
+names for `claude_worker_balanced` hold the numbers.

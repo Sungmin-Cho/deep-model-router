@@ -40,6 +40,7 @@ RATES = {"claude_senior": (4.0, 20.0, 0.2, 5.0), "claude_worker_balanced": (2.0,
 WAS_CACHED = {"claude_senior": 0.2, "claude_worker_balanced": 0.2}
 WAS_VERIFIED = {"claude_senior": "2026-09-25", "claude_worker_balanced": "2026-09-30"}
 TIER = 2
+PROBED = {"low", "medium", "high", "xhigh", "max"}          # the tokens the family map emitted at this bump
 CLI, NEEDS_CLI, DAY = "2.1.355", "2.1.354", "2026-12-22"
 SUBSTITUTION = "Opus 5.6 and Sonnet 5.6 provider-side model substitution (refusal classifier)"
 
@@ -74,7 +75,9 @@ def test_the_row_is_the_probed_generation_with_no_effort_exception(key):
     assert LEDGER[item]["status"] == "verified" and LEDGER[item]["probed_on"] == DAY
     listed = re.search(r"SUCCEEDED with pong and served by the requested id: ([a-z, ]+) \(attempts", _text(item))
     assert listed, _text(item)
-    assert set(listed.group(1).replace(",", " ").split()) == set(CFG["effort_map"]["claude"].values())
+    assert set(listed.group(1).replace(",", " ").split()) == PROBED
+    if CFG["models"][key]["id"] == new:                    # while the seat is live, all it can be sent was probed
+        assert set(CFG["effort_map"]["claude"].values()) <= PROBED
 
 
 @pytest.mark.parametrize("key", KEYS)
@@ -100,6 +103,7 @@ def test_the_conditions_of_use_are_recorded_and_said_to_be_read_not_probed(key):
     assert retention == (key == "claude_senior")
     if retention:
         assert "none of them probed here" in text and "unavailable_models" in text
+        assert "Enterprise" in text
 
 
 @pytest.mark.parametrize("key", KEYS)
@@ -152,15 +156,15 @@ def test_no_earlier_id_of_either_line_is_ever_seated(key):
 
 @pytest.mark.parametrize("key", KEYS)
 @pytest.mark.parametrize("runtime", ["claude_code", "codex"])
-def test_a_failure_of_the_old_id_retries_where_a_failure_of_the_live_one_does(key, runtime):
+def test_a_failure_of_the_old_id_retries_where_a_failure_of_this_one_does(key, runtime):
     """A control loop that crosses the release holding a failure of the old id
-    gets the retry the live id gets: the history row keeps the tier, and tier 2
-    has something strictly stronger to go to."""
-    _new, old = _ids(key)
+    gets the retry this bump's id gets, live or later itself history: the history row
+    keeps the tier, and tier 2 has something strictly stronger to go to."""
+    new, old = _ids(key)
     kw = dict(task_class="IMPLEMENTATION", complexity=2, uncertainty=1, blast_radius=1, reversibility=1,
               runtime=runtime, prior_failures=1)
     was = route(Task(**kw, prior_models=[old]), CFG)
-    now = route(Task(**kw, prior_models=[CFG["models"][key]["id"]]), CFG)
+    now = route(Task(**kw, prior_models=[new]), CFG)
     assert was["terminal"] is None and now["terminal"] is None
     assert was["selected_model"] == now["selected_model"]
     tier = {m["id"]: m["capability_tier"] for m in CFG["models"].values()}
@@ -380,10 +384,33 @@ def test_the_sonnet_review_margin_and_the_readings_below_are_published():
                                       re.escape(ANCHOR["sol"]) + r" as graded \(bar (0\.\d{6})\)")]
     assert abs(bars[0] - (s[ANCHOR["claude_senior"]] - MARGIN)) < 2e-6
     assert abs(bars[1] - (s[ANCHOR["neon"]] - MARGIN)) < 2e-6
+    sol = _text("openai_reasoning review replay (2026-11-18)")
+    assert abs(bars[2] - (_num(r"correction below, (0\.\d{6})", sol) - MARGIN)) < 2e-6
+    with_it = _num(r"in the rep's place the recall is (0\.\d{6})", text)
+    assert all(with_it >= b for b in bars) and "above the bars of the three readings named above, too" in text
     assert all(s[new] < b for b in bars) and "deciding nothing, three readings say below tier 2" in text
     assert "less than one finding" in _changelog("CHANGELOG.md") and "three readings" in _changelog("CHANGELOG.md")
     assert "지적 하나가 안 되는 차이" in _changelog("CHANGELOG.ko.md") and "판독 중 셋은" in _changelog("CHANGELOG.ko.md")
     assert "less than one finding of one review. Three readings" in _section()
+    # it is below the weakest other row and clears only the margin: said wherever the question is
+    weakest = min(_tier2(key, "review", s))
+    assert weakest == s[ANCHOR["sol"]]
+    assert _bar(key, "review") <= s[new] < weakest
+    assert f"below GPT-6.2 Sol's {_pct(weakest)}%, the weakest of the others" in _changelog("CHANGELOG.md")
+    assert f"가장 약한 GPT-6.2 Sol의 {_pct(weakest)}%보다 낮고" in _changelog("CHANGELOG.ko.md")
+    assert f"below the weakest other tier-2 row's {_pct(weakest)}%" in _section()
+    assert f"below that row's {weakest:.6f}, within the margin" in _text(f"{key} quality evidence after the {new} id bump")
+
+
+def test_the_open_question_names_the_margin_wherever_it_is_asked():
+    """"Below the weakest other tier-2 row" without the margin is false for one of the four
+    readings (review i1, both reviewers)."""
+    for key in KEYS:
+        text = _text(f"{key} quality evidence after the {_ids(key)[0]} id bump")
+        assert "falls below the weakest other tier-2 row by more than the margin of 0.05" in text
+    assert "falls more than five points below the weakest other tier-2 model" in _changelog("CHANGELOG.md")
+    assert "가장 약한 다른 tier-2 모델보다 5%p 넘게 아래인가" in _changelog("CHANGELOG.ko.md")
+    assert "fall below the weakest other tier-2 row by more than the margin?" in _section()
 
 
 def test_the_review_that_was_run_again_is_disclosed_with_the_value_it_would_give():
@@ -395,10 +422,11 @@ def test_the_review_that_was_run_again_is_disclosed_with_the_value_it_would_give
     assert abs(b_then - (b + (6 - 3) / 9 / 2)) < 2e-6          # six items in place of three, in one review of two
     assert abs(with_it - (a + b_then + c) / 3) < 2e-6 and with_it > _scores(text)[_ids(key)[0]]
     assert "noticed after the scores were known" in text and "discarded and the judge run once more" in text
-    for where, words in {"CHANGELOG.md": "raise the model's review figure to 50%",
-                         "CHANGELOG.ko.md": "이 모델의 리뷰 수치는 50%"}.items():
+    pct = _pct(with_it)
+    for where, words in {"CHANGELOG.md": f"raise the model's review figure to {pct}%",
+                         "CHANGELOG.ko.md": f"이 모델의 리뷰 수치는 {pct}%"}.items():
         assert words in _changelog(where), where
-    assert "With it in place the model recalls 50%" in _section()
+    assert f"With it in place the model recalls {pct}%" in _section()
 
 
 @pytest.mark.parametrize("key", KEYS)
@@ -443,8 +471,10 @@ def _published() -> dict:
 
 def test_nothing_published_says_a_tier_was_measured_or_supported():
     """Tier 2 is what the gate left in place. A tripwire for a claim word next to it."""
-    claim = re.compile(r"\b(?:confirm\w*|support\w*|validat\w*|prov(?:e|es|ed|en)|measured? (?:at|as|to be))\b"
-                       r"|입증|뒷받침|확인됐|측정된 tier", re.I)
+    claim = re.compile(r"\b(?:confirm\w*|support\w*|validat\w*|prov(?:e|es|ed|en)|measured? (?:at|as|to be)"
+                       r"|tier[ -]2 (?:was|is|has been) measured)\b|입증|뒷받침|확인(?:됐|되었|했)|측정된 tier", re.I)
+    for form in ("Tier 2 was measured on both.", "tier 2가 확인됐다.", "The replays confirm tier 2.", "tier 2를 뒷받침한다."):
+        assert claim.search(form), form
     for where, text in _published().items():
         assert not _tier_claims(text), (where, _tier_claims(text))
         for sentence in _sentences(text):
@@ -502,7 +532,7 @@ def test_the_published_percentages_are_the_ledgers_scores():
           rf"the other judge alone gives {num} and {num}"]
     ko = [rf"recall은 Claude Opus 5\.6이 {num}, Claude Sonnet 5\.6이 {num}입니다\(Claude Fable 5\.2 {num}, Gemini 4 Neon {num}, "
           rf"GPT-6\.3 Astra {num}, GPT-6\.2 Sol {num}\)",
-          rf"Claude Opus 5\.6이 실행의 {num}, Claude Sonnet 5\.6이 {num}를 통과했습니다\(Claude Fable 5\.2 {num}, "
+          rf"Claude Opus 5\.6 실행의 {num}, Claude Sonnet 5\.6 실행의 {num}가 통과했습니다\(Claude Fable 5\.2 {num}, "
           rf"GPT-6\.3 Astra와 GPT-6\.2 Sol {num}\)",
           None,
           rf"10월에 Claude Opus 5\.5는 {num}와 {num}, Claude Sonnet 5\.5는 {num}와 {num}였습니다",
@@ -558,3 +588,21 @@ def test_what_a_reader_must_know_of_the_measurement_is_in_every_published_text()
     ledger = _text(_item("claude_senior", "review")) + _text(_item("claude_senior", "implementation"))
     for w in ("this row's subject", "training data cutoff of October 2026", "3 min 14 s", "19 come from"):
         assert w in ledger, w
+
+
+def test_the_published_audit_counts_are_the_ledgers():
+    """Calls and sessions of both replays, and the two limits of what the readers saw."""
+    calls, sessions = 0, 0
+    words = {"thirteen": 13, "thirty-two": 32}
+    for kind in KINDS:
+        text = _text(_item("claude_senior", kind))
+        m = re.search(r"every tool call of the ([a-z-]+) sessions of both subjects \(([\d,]+)[,;]", text)
+        calls, sessions = calls + int(m.group(2).replace(",", "")), sessions + words[m.group(1)]
+    assert (calls, sessions) == (1558, 45)
+    assert f"forty-five measured sessions ({calls:,})" in _changelog("CHANGELOG.md")
+    assert f"세션 {sessions}개의 도구 호출 {calls:,}건" in _changelog("CHANGELOG.ko.md")
+    assert f"{calls:,} calls over forty-five sessions" in _section()
+    for where, text in _published().items():
+        assert not re.search(r"read answer-bearing|정답이 담긴 자료를 읽", text), where     # four sessions read one line
+    assert "the length of the old" in _section() and "given by its length only" in _changelog("CHANGELOG.md")
+    assert "길이만 보여" in _changelog("CHANGELOG.ko.md")
