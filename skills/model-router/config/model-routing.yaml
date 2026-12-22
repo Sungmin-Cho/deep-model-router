@@ -6814,3 +6814,26 @@ verification_ledger:
         identity of either seat is declared_only, disclosed per route by
         `served_model_caveats` on both rows, and a receipt's served_models
         is where a switch would show.
+
+    - item: "claude_senior and claude_worker_balanced id bump replay (claude-opus-5-5 -> claude-opus-5-6, claude-sonnet-5-5 -> claude-sonnet-5-6, 2026-12-22)"
+      status: verified
+      probed_on: "2026-12-22"
+      evidence: >
+        One router, two registries (1.27.1 and the candidate), the overlay
+        off, one grid: eleven classes, every dimension 0-3, three runtimes,
+        four flag sets (none; auth_sensitive; security_sensitive, new here
+        because both rows carry the substitution caveat;
+        review_disagreement, which binds the judge seat), nineteen
+        availability scenarios named by registry key and resolved to each
+        side's own id (the seventeen of the 2026-12-14 replay, plus the
+        balanced seat out, and the senior and balanced seats out), fresh and
+        one retry after each side's own fresh worker failed: 1,284,096
+        routes, 1,117,198 of which name a new id. With both 5.5 ids
+        rewritten to their 5.6 successors on the 1.27.1 side, every route is
+        equal; only the hashes of the config or of a request naming an id
+        differ. As a control, the same comparison with the balanced seat's
+        tier set to 1 on the 1.27.1 side reports 18,711 of the 38,912 routes
+        of one shard (IMPLEMENTATION, claude_code) as different. The tiers,
+        the per-model effort maps and the lineage are unchanged, and the
+        router reads no price. Script, output and control: the local note
+        docs/research/2026-12-22-claude56-id-replay/.
