@@ -51,6 +51,7 @@ AGY_LIST = (CATALOGS / "agy" / "agy-models-1.5.14.stdout.txt").read_text()
 AGY_LIST_159 = (CATALOGS / "agy" / "agy-models-1.5.9.stdout.txt").read_text()
 AGY_LIST_148 = (CATALOGS / "agy" / "agy-models-1.4.8.stdout.txt").read_text()
 AGY_LIST_135 = (CATALOGS / "agy" / "agy-models-1.3.5.stdout.txt").read_text()
+CHAINS = json.loads((SKILL / "tests" / "fixtures" / "id-succession.json").read_text())["chains"]
 MUSE_DOC = json.loads((CATALOGS / "muse" / "6d657461__p746268.json").read_text())
 NEWER = "gemini-4.1-neon"
 ORCHESTRATORS = ("gemini-pro-orchestrator-neon", "gemini-pro-orchestrator-g1-pro")
@@ -76,8 +77,9 @@ def test_the_captured_agy_list_is_read_into_base_ids_and_efforts():
     assert cat.models[GEMINI]["efforts"] == ["high", "xhigh", "medium", "low"]
     assert cat.models[HYDROGEN]["efforts"] == ["high", "xhigh", "medium", "low"]
     assert cat.models[ARGON]["efforts"] == ["medium", "high", "low"]
-    # other vendors are listed (and only the template keeps them out)
-    assert cat.models[CFG["models"]["claude_senior"]["id"]]["efforts"] == ["low", "medium", "high"]
+    # other vendors are listed (and only the template keeps them out); the Opus generation this
+    # capture holds is named by its place in the line, since the seat has moved on (1.27.2)
+    assert cat.models[CHAINS["claude_senior"][1]]["efforts"] == ["low", "medium", "high"]
     assert cat.models["gpt-oss-120b"]["efforts"] == ["medium"]
     assert cat.models[RETIRED]["efforts"] == ["high", "medium", "low"]
     # the orchestrators are listed without an effort spelling
