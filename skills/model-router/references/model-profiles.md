@@ -484,25 +484,34 @@ OpenAI frontier seat's replays on 2026-12-14".
 
 ### The Claude senior seat
 
-**Its tier is inherited, not current.** On 2026-09-25 the `claude_senior`
-id moved to the next Opus generation. A contained probe confirmed the id,
-the served model, the low and max effort tokens, and a write-seat run through
-the maker recipe. The published prices were re-read from the provider's
-documentation: the list price went down, $4 / $20 per million input / output
-tokens against the predecessor's $5 / $25. The 2026-09-30 tier check of the
-balanced seat scored this seat as a tier-2 reference (see "Tiers after the
-2026-09-30 bumps"), but no measurement re-decided its own tier:
-`capability_tier` 2 comes from the lineage, and the ledger says so in its own
-row.
+**Tier 2 holds; it is not a measured tier of this generation.** The seat moved
+to Claude Opus 5.6 on 2026-12-22, the day after its release. Contained probes
+confirmed the id, the served model, every effort token the family map emits,
+and a write-seat run through the maker recipe. The published prices were
+re-read from the provider's documentation and are unchanged: $4 / $20 per
+million input / output tokens. No route moves except by the model id. A caller
+that keeps Claude Opus 5.5 on its unavailable list no longer excludes this
+seat; it must name Claude Opus 5.6.
+
+Both replays then scored the model: 48% review recall against a 40.5% bar, and
+63% of implementation runs against 57.5% (ten of sixteen; nine would be below
+it). Neither could have moved the tier. See "The Claude senior and balanced
+seats' replays on 2026-12-23".
+
+Three conditions come from the provider's documentation and were not probed:
+Claude Code 2.1.354 or later, a 30-day data-retention setting (an organization
+under zero data retention is refused unless Anthropic has cleared it), and on
+an Enterprise plan the organization's own permission for the model. A host
+that does not meet them declares the model unavailable
+(`--unavailable-models`), and the router seats the next candidate.
 
 This generation cannot turn thinking off, and its own default effort is
 medium. The router always passes an explicit `--effort` on this seat, so that
 default never takes effect on a routed dispatch.
 
 Like the architect seat, this generation keeps refusal classifiers, and the
-provider's fallback can rerun a declined request on another Claude model.
-The row therefore carries the same `security_sensitive` substitution
-disclosure. It was missing from the 1.16.0 bump and was added in 1.17.1.
+provider's fallback can rerun a declined request on another Claude model. The
+row therefore carries the same `security_sensitive` substitution disclosure.
 
 ### The OpenAI reasoning seat
 
@@ -735,22 +744,26 @@ generation's until a fresh head-to-head exists — and note that the binding
 and the tier below do rest on them, so what is inherited is the seat's
 fitness itself, not merely a promotion nobody took.
 
-**The alt seat's numbers are inherited too.** On 2026-09-30 the
-`claude_worker_balanced` id moved to the next Sonnet generation. A contained
-probe confirmed the id, the served model, the low and max effort tokens,
-and a write-seat run through the maker recipe. The published
-prices are unchanged at $2 / $10 per million input / output tokens with
-$0.20 cached input, and the full 1M window is still billed at standard
-rates. Both the 446-node head-to-head and the repeat eval measured the
-predecessor, and so did the latency fact the `latency_sensitive` swap rests
-on. This generation also keeps refusal classifiers, like the Claude senior
-seat, and its row carries the same substitution disclosure. Its tier was
-measured separately; see "Tiers after the 2026-09-30 bumps" below.
+**The alt seat's numbers are inherited too.** The `claude_worker_balanced` id
+moved to Claude Sonnet 5.5 on 2026-09-30 and to Claude Sonnet 5.6 on
+2026-12-22. Contained probes confirmed each id, its served model, its effort
+tokens, and a write-seat run through the maker recipe. The published prices
+are unchanged at $2 / $10 per million input / output tokens; cached input is
+$0.10 where the row for Claude Sonnet 5.5 had recorded $0.20, and nothing
+shows whether the rate changed or was misread. The full 1M window is billed at
+standard rates. A caller that keeps Claude Sonnet 5.5 on its unavailable list
+no longer excludes this seat; it must name Claude Sonnet 5.6. The 446-node
+head-to-head, the repeat eval and the latency fact the `latency_sensitive`
+swap rests on all measured Claude Sonnet 5. This generation needs Claude Code
+2.1.354 or later. It keeps refusal classifiers, like the Claude senior seat,
+and its row carries the same substitution disclosure. The paragraph below is
+about Claude Sonnet 5.5; the replays of Claude Sonnet 5.6 are in "The Claude
+senior and balanced seats' replays on 2026-12-23".
 
 **`capability_tier` is 2 since 1.23.0, on two measurements.** A seat that
 writes moves only when a review replay and an implementation replay point the
 same way (`evaluation.md`, "How a tier is measured"). The real-review replay
-of 2026-10-14 put this model level with the tier-2 rows, and the
+of 2026-10-14 put Claude Sonnet 5.5 level with the tier-2 rows, and the
 implementation replay of 2026-10-15 — eight accepted findings from this
 repository, each fixed from its pre-fix tree and graded by the tests its real
 fix added — scored it 0.625, equal to GPT-6.1 Sol (the weaker live tier-2 row)
@@ -1399,3 +1412,88 @@ directory when it loaded its configuration; one of the two readers listed the
 read and both passed the session. The
 ledger rows "openai_frontier review replay (2026-12-14)" and "openai_frontier
 implementation replay (2026-12-14)" have the numbers.
+
+## The Claude senior and balanced seats' replays on 2026-12-23
+
+The Claude senior seat moved to Claude Opus 5.6 and the balanced seat to
+Claude Sonnet 5.6. Both rows write, so both replays were run on both models.
+Each row is read against the live rows of 1.27.1 other than itself; its
+previous model is reported beside and is not an anchor.
+
+| Replay | Model (tier 2) | Score | Tier-3 rows | Other tier-2 rows | Tier-1 row | Bar |
+|---|---|---|---|---|---|---|
+| Review recall | Claude Opus 5.6 | 48% | 56%, 49% | 52%, 48%, 46% | 25% | 40.5% |
+| Review recall | Claude Sonnet 5.6 | 45% | 56%, 49% | 52%, 52%, 48% | 25% | 43.5% |
+| Implementation pass rate | Claude Opus 5.6 | 63% | 69%, 63% | 63%, 63% | 44% | 57.5% |
+| Implementation pass rate | Claude Sonnet 5.6 | 69% | 69%, 63% | 69%, 63% | 44% | 57.5% |
+
+**Tier 2 holds for both rows, by a gate and not by these scores.** The method
+raises or lowers a tier-2 row only where the tier-3 rows stand clearly above
+the tier-2 ones. On the published figures they do not, on either suite, so the
+verdict was "hold" before the first run whatever the models scored. The plan
+said so in advance. One question was open: does a model fall below the weakest
+other tier-2 row by more than the margin? A yes on either replay would have
+put that seat's move to the user as a question. Both models read no on both.
+That is compatible with tier 2 and with tier 3, and does not measure either.
+
+**Claude Sonnet 5.6's review figure is close to its bar.** It is below the
+weakest other tier-2 row's 48%, within the five-point margin, and 1.3 points
+above the bar: less than one finding of one review. Three readings the plan
+had fixed as deciding nothing put it below: against Claude Opus 5.5 alone,
+against Gemini 4 Neon alone, and with GPT-6.2 Sol's figure as it stood before
+its own memory correction. Claude Opus 5.6's implementation figure is ten of
+sixteen runs, and nine would be below the bar; Claude Sonnet 5.6's is eleven.
+
+**One review counts in the version that was run again.** The supervisor
+refused Claude Sonnet 5.6's first review of package B, because the prose of
+one finding quotes a verdict and the supervisor accepts one verdict per
+review, wherever it stands. The harness ran that review once more and graded
+the second, as it has done since the first replay of this suite. The plan's
+words re-run only a session that left no review, and this one had left a whole
+one. That was noticed after the scores were known. So a rule was written
+first, and then the same two judges graded the refused review: it finds six of
+nine where the second found three. With it in place the model recalls 50%. The
+five readings that decide say the same as before, and the three above that put
+the model below its bar would then put it above. The published figure stays
+the lower one.
+
+**Memory.** The sessions that reviewed package C opened a file of the user's
+shared memory that states one of its accepted findings. That finding is
+counted as not found for all four; as graded the figures are 48% and 48%. No
+implementation session read the store.
+
+**The previous models.** Claude Opus 5.5 scored 52% and 69% on the two replays
+in October 2026, and Claude Sonnet 5.5 46% and 63%. Each pair of figures is
+two repetitions, taken on different days, CLI versions and memory stores. The
+plan forbade reading them, or the two new models against each other, as
+better, worse or no worse, and they are not read here.
+
+**What stands behind the figures.** The session that wrote the plans and the
+harness, and this text, runs on Claude Opus 5.6, one of the two measured
+models; it graded nothing. The provider gives both models a training cutoff of
+October 2026, the month in which much of the reviewed code and its fixes
+became public. Having seen them may raise a score or mislead a reviewer; the
+direction is unknown and nothing here detects it. Nineteen of the 29 accepted
+review findings come from reviews by Claude Fable 5.1, which is also one of
+the two judges (the other judge alone gives 48% and 45%). Seven of the eight
+reference fixes were written by Claude Opus 5.5 and the eighth by the model
+before it, which favours the Claude rows, both measured models included. The
+two models that read every tool call, Claude Fable 5.2 and GPT-6.2 Sol, are
+the models of rows these are compared with. And two of the tier-2 rows were
+not audited at all when the review replay measured them, and only by a pattern
+scan when the implementation replay did.
+
+**One run is not counted.** The day before the measurement, a test of its
+harness started one Claude Opus 5.6 session on a fix task by mistake. It ran
+for 3 minutes 14 seconds, was cancelled and was not graded. The task was run
+afresh and needed no further run, so counting the mistake would give the same
+score.
+
+Isolation was settled by reading every tool call: 1,558 calls over forty-five
+sessions, and every text the CLI injected into them, read by the two models
+named above; of an edit, the listing gives the new text and only the length of
+the old. Apart from the shared-memory file above, no session opened a source
+that holds the answers, and none reached the network or launched another
+agent. The ledger rows "claude_senior review replay (2026-12-23)",
+"claude_senior implementation replay (2026-12-23)" and the two of the same
+names for `claude_worker_balanced` hold the numbers.

@@ -270,8 +270,15 @@ def _scores(text: str) -> dict:
     return out
 
 
+# The anchors' ids by their place in each line: the generation the replay rows name. A later bump of
+# an anchor's own seat (1.27.2 moved both Claude ones) appends to its line and leaves these tests
+# about the measurement they check. A key with no line keeps the id of its own row.
+ANCHOR_AT = {"claude_architect": 2, "claude_senior": 1, "claude_worker_balanced": 1, "openai_worker_balanced": 1}
+
+
 def _id(key: str) -> str:
-    return CFG["models"][key]["id"]
+    """The id `key` held when these replays were measured."""
+    return CHAINS[key][ANCHOR_AT[key]] if key in ANCHOR_AT else CFG["models"][key]["id"]
 
 
 def _stated(text: str, label: str) -> float:

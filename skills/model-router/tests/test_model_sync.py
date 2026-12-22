@@ -2682,14 +2682,19 @@ def test_promote_refuses_a_key_without_an_applied_entry(tmp_path):
         promote(repo, root, "claude_senior")
 
 
-def test_promote_writes_a_verified_maker_row_from_an_attended_summary(tmp_path):
+@pytest.mark.parametrize("child, spelled, other", [
+    (["claude", "-p", "--model", "ID"], "--model", "-m"), (["codex", "exec", "-m", "ID"], "-m", "--model")])
+def test_promote_writes_a_verified_maker_row_from_an_attended_summary(tmp_path, child, spelled, other):
+    """The row names the flag the child's own recipe used (the supervisor's
+    `--model-id`, before the `--`, is not it) and says which text the matching
+    hash is of: the probe hashes the file decoded and trimmed."""
     repo = repo_copy(tmp_path)
     root = new_root(tmp_path)
     key = "claude_senior"
     model_sync.publish_results(root, BASE, [probed(key)])
     maker = {"kind": "maker", "attended": True, "key": key, "family": "claude",
              "id": successor(key), "transport_id": "codex.to_claude", "recipe_key": "mechanism",
-             "argv": ["sup", "--", "claude", "-p"], "attempt_id": "m-1",
+             "argv": ["sup", "--model-id", "ID", "--model", "x", "--", *child], "attempt_id": "m-1",
              "receipt_sha256": "c" * 64, "state": "SUCCEEDED", "outcome": "pass",
              "artifact": {"sha256": "d" * 64, "expected_sha256": "d" * 64},
              "cli_version": "9.9.9", "date": "2026-09-25"}
@@ -2703,6 +2708,9 @@ def test_promote_writes_a_verified_maker_row_from_an_attended_summary(tmp_path):
                if e["item"] == f"{successor(key)} maker seat")
     assert row["status"] == "verified" and row["attempt_id"] == "m-1"
     assert "codex.to_claude" in row["evidence"]
+    text = " ".join(row["evidence"].split())
+    assert f"with {spelled} {successor(key)}" in text and f"with {other} " not in text
+    assert "(of its text, decoded and trimmed) equals the expected token's" in text
 
 
 def test_the_succession_fixture_round_trips_through_its_writer():

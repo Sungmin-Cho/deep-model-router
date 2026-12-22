@@ -337,14 +337,21 @@ together on macOS, where the seat was probed, and 128 KiB for any one argument
 on Linux, where a large diff fails to start.
 
 **Aliases float; the registry does not.** The Claude Code `Agent` tool takes
-only family aliases (`fable`, `opus`, `sonnet`, `haiku`) and always serves
-the newest model of that family, so a native seat can run a newer model than
-the registry key it was routed as. The registry id is honoured only over the
-`claude -p` bridges. When a bridge receipt's `served_models` (grok envelope)
-or the host advisory's `model_comparison: unrecognized` disagrees with the
-registry, the registry is stale: bump the id, re-probe, and keep the retired
-id as a non-dispatchable history row. Never register an alias — price, tier,
-effort ceiling and the verification ledger are per concrete model.
+only family aliases (`fable`, `opus`, `sonnet`, `haiku`) and serves whatever
+model that alias points at on this host: normally the newest of the family, but
+an older Claude Code or an organization's model restriction can give an earlier
+one. A native seat can therefore run a newer or an older model than the
+registry key it was routed as. The registry id is honoured only over the
+`claude -p` bridges. When a bridge receipt's `served_models` or the host
+advisory's `model_comparison: unrecognized` disagrees with the registry, find
+out why before touching it. An **older** id, or an extra one beside the id you
+asked for, points at the host: a Claude Code below the version the model
+needs, an organization's model restriction, a refused request the provider or
+Claude Code re-ran on a fallback model, or an auxiliary call. A **newer** id of
+the same line is the case where the registry is stale: bump the id, re-probe,
+and keep the retired id as a non-dispatchable history row. Never register an
+alias — price, tier, effort ceiling and the verification ledger are per
+concrete model.
 
 **Local overlay path.** `scripts/model_sync.py` follows a registry row's
 declared `lineage` on this machine: it reads the CLI model catalogs for a
