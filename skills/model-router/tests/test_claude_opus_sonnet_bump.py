@@ -204,6 +204,7 @@ def test_the_maker_seat_row_is_an_attended_probe_answered_by_a_script(key):
     assert argv[argv.index("--model") + 1] == new and "acceptEdits" in argv
     assert re.fullmatch(r"m\d{8}T\d{6}-[0-9a-f]{8}-1", row["attempt_id"])
     text = _text(f"{new} maker seat")
+    assert f"with --model {new}" in text and "after UTF-8 decoding and trimming" in text
     assert "ended SUCCEEDED" in text and re.search(r"Receipt sha256 [0-9a-f]{64}\b", text)
     assert "answered by an expect script with the user's permission" in text
 
@@ -231,11 +232,24 @@ def test_the_substitution_caveat_is_carried_and_documented_for_this_generation(k
 
 @pytest.mark.parametrize("key", KEYS)
 def test_the_vendor_table_is_recorded_as_read_and_is_not_a_tier_input(key):
-    """The launch table puts the new Opus ahead of both tier-3 rows. The row
-    records it as the vendor's and says it moves nothing."""
+    """The only external figures found on the bump's day are the vendor's own. The
+    row says so, draws no ranking from them, and says they move nothing."""
     new, _old = _ids(key)
     item = f"{new} tier evidence (external)"
     assert LEDGER[item]["status"] == "documented" and LEDGER[item]["source"].startswith("https://www.anthropic.com/")
     text = _text(item)
     assert "summarizing reader" in text and "not measurements of this router" in text
+    assert "the only source found" in text and "ahead of" not in text
     assert "never the reason a tier moves" in text
+
+
+def test_the_balanced_rows_comment_does_not_credit_the_new_id_with_the_old_ones_scores():
+    """The tier's two October replays measured the id the key held then. The
+    comment above the live row names it (design review d1)."""
+    if CFG["models"]["claude_worker_balanced"]["id"] != _ids("claude_worker_balanced")[0]:
+        pytest.skip("a later bump rewrote the row's comment")
+    raw = (SKILL / "config" / "model-routing.yaml").read_text()
+    head = raw[:raw.index("\n  claude_worker_balanced:\n")]
+    comment = " ".join(head[head.rindex("\n\n"):].replace("#", " ").split())
+    assert f"both put {_ids('claude_worker_balanced')[1]}, the id this key held then" in comment
+    assert "those scores are not its own" in comment and "this model level" not in comment

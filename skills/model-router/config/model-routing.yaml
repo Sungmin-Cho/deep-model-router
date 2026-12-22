@@ -581,10 +581,12 @@ models:
 
   # `capability_tier: 2` since 1.23.0 (issue #65, user decision 2026-10-15): a
   # seat that writes moves only when a review replay and an implementation
-  # replay agree, and both put this model level with the weakest live tier-2
-  # row (gpt-6.1-sol) — see the "Implementation replay of the writing rows
-  # (2026-10-15)" ledger row. The role it binds (worker_balanced on the
-  # claude_only binding, worker_balanced_alt) is unchanged.
+  # replay agree, and both put claude-sonnet-5-5, the id this key held then,
+  # level with the weakest live tier-2 row of the day (gpt-6.1-sol) — see the
+  # "Implementation replay of the writing rows (2026-10-15)" ledger row. The id
+  # moved to 5.6 on 2026-12-22 and keeps the placement; those scores are not
+  # its own. The role it binds (worker_balanced on the claude_only binding,
+  # worker_balanced_alt) is unchanged.
   claude_worker_balanced:
     id: claude-sonnet-5-6
     lineage: { line: claude/sonnet, template: "claude-sonnet-{gen}", catalog_name: Sonnet }
@@ -613,6 +615,8 @@ models:
     capability_tier: 2
     dispatchable: false
     verified: true
+    # As recorded on 2026-09-30. On 2026-12-22 the source printed cached_input
+    # 0.10 for this id; nothing shows whether it changed or was misread then.
     price_per_mtok:
       verified_on: "2026-09-30"
       source: "https://platform.claude.com/docs/en/about-claude/pricing"
@@ -6639,8 +6643,8 @@ verification_ledger:
         v5.1 claude-opus-5-6 65, claude-fable-5-2 62, gpt-6.3-astra 61,
         gemini-4-neon 59, claude-opus-5-5 55; FrontierCode 2.0 Main 57.6
         (xhigh), 50.2, 44.1, 46.2 and 47.3 for the same five; Terminal-Bench
-        4.1 73.0, 68.0, 67.3, 65.2 and 69.2. By these numbers the model is
-        ahead of both tier-3 rows. None of them is an input to
+        4.1 73.0, 68.0, 67.3, 65.2 and 69.2. The table is the vendor's own
+        and was the only source found. None of them is an input to
         `capability_tier`: a vendor's launch table is recorded as documented
         and is never the reason a tier moves.
 
@@ -6665,11 +6669,13 @@ verification_ledger:
       argv: "claude -p --model claude-opus-5-6 --effort low --permission-mode acceptEdits --strict-mcp-config --output-format json"
       evidence: >
         Attended model_sync probe-maker through codex.to_claude (mechanism):
-        the maker recipe with -m claude-opus-5-6, in a disposable
+        the maker recipe with --model claude-opus-5-6, in a disposable
         single-linked child cwd, ended SUCCEEDED with termination confirmed;
         the written file's content hash
-        c78eceb7715eb0dd3a434e2806bfcc89dad8a8e645274acfb19646cea8bed5b8
-        equals the expected token's. Receipt sha256
+        c78eceb7715eb0dd3a434e2806bfcc89dad8a8e645274acfb19646cea8bed5b8 is
+        that of its text after UTF-8 decoding and trimming and equals the
+        expected token's (the raw file, with its trailing newline, hashes
+        differently). Receipt sha256
         52f0a3edb9fd8839d7880dccf1e5b2c7ea249e7a38502607ff8de0fcf07cae5a.
         The probe's confirmation prompt was answered by an expect script
         with the user's permission, not typed by a person.
@@ -6745,9 +6751,10 @@ verification_ledger:
         v5.1 claude-sonnet-5-6 59, gpt-6.2-sol 54, gemini-4-neon 59,
         claude-sonnet-5-5 52; FrontierCode 2.0 Main 52.1 (xhigh), 43.8, 46.2
         and 42.2 for the same four; Terminal-Bench 4.1 67.9, 61.5, 65.2 and
-        68.8. None of them is an input to `capability_tier`: a vendor's
-        launch table is recorded as documented and is never the reason a
-        tier moves.
+        68.8. The table is the vendor's own and was the only source found.
+        None of them is an input to `capability_tier`: a vendor's launch
+        table is recorded as documented and is never the reason a tier
+        moves.
 
     - item: "claude_worker_balanced quality evidence after the claude-sonnet-5-6 id bump"
       status: quality_inherited_not_remeasured
@@ -6772,11 +6779,13 @@ verification_ledger:
       argv: "claude -p --model claude-sonnet-5-6 --effort low --permission-mode acceptEdits --strict-mcp-config --output-format json"
       evidence: >
         Attended model_sync probe-maker through codex.to_claude (mechanism):
-        the maker recipe with -m claude-sonnet-5-6, in a disposable
+        the maker recipe with --model claude-sonnet-5-6, in a disposable
         single-linked child cwd, ended SUCCEEDED with termination confirmed;
         the written file's content hash
-        b162d6054840eefad86c1c8b016d6b4da946b2b45d48cd99e302f60a7ed93989
-        equals the expected token's. Receipt sha256
+        b162d6054840eefad86c1c8b016d6b4da946b2b45d48cd99e302f60a7ed93989 is
+        that of its text after UTF-8 decoding and trimming and equals the
+        expected token's (the raw file, with its trailing newline, hashes
+        differently). Receipt sha256
         fb9dd123a38c5451aacd8143acfdda3e38947ff2dfdbfec8a12f81986d670288.
         The probe's confirmation prompt was answered by an expect script
         with the user's permission, not typed by a person.

@@ -2780,14 +2780,17 @@ def _ledger_rows(key: str, e: Mapping, summary: Mapping, price: Mapping,
         f"rows about {old} describe that id, not this one.")
     if maker and maker.get("outcome") == "pass" and maker.get("id") == new:
         art = maker.get("artifact") or {}
+        child = shlex.split(_child_argv_text(maker.get("argv")) or "")
+        flag = "--model" if "--model" in child else "-m"      # as that CLI's recipe spells it
         rows += _ledger_row(f"{new} maker seat", [
             ("status", "verified"), ("probed_on", maker.get("date")),
             ("attempt_id", maker.get("attempt_id")), ("cli_version", maker.get("cli_version")),
             ("argv", _child_argv_text(maker.get("argv")))],
             f"Attended model_sync probe-maker through {maker.get('transport_id')} "
-            f"({maker.get('recipe_key')}): the maker recipe with -m {new}, in a disposable "
+            f"({maker.get('recipe_key')}): the maker recipe with {flag} {new}, in a disposable "
             f"single-linked child cwd, ended {maker.get('state')}; the written file's "
-            f"content hash {art.get('sha256')} equals the expected token's. Receipt "
+            f"content hash {art.get('sha256')} (of its text, decoded and trimmed) "
+            f"equals the expected token's. Receipt "
             f"sha256 {maker.get('receipt_sha256')}.")
     else:
         rows += _ledger_row(f"{new} maker seat", [("status", "maker_not_reprobed")],
