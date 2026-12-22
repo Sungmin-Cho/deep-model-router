@@ -494,9 +494,9 @@ that keeps Claude Opus 5.5 on its unavailable list no longer excludes this
 seat; it must name Claude Opus 5.6.
 
 Both replays then scored the model: 48% review recall against a 40.5% bar, and
-63% of implementation runs against 57.5%, one run above it. Neither could have
-moved the tier. See "The Claude senior and balanced seats' replays on
-2026-12-23".
+63% of implementation runs against 57.5% (ten of sixteen; nine would be below
+it). Neither could have moved the tier. See "The Claude senior and balanced
+seats' replays on 2026-12-23".
 
 Three conditions come from the provider's documentation and were not probed:
 Claude Code 2.1.354 or later, a 30-day data-retention setting (an organization
@@ -1442,7 +1442,7 @@ above the bar: less than one finding of one review. Three readings the plan
 had fixed as deciding nothing put it below: against Claude Opus 5.5 alone,
 against Gemini 4 Neon alone, and with GPT-6.2 Sol's figure as it stood before
 its own memory correction. Claude Opus 5.6's implementation figure is ten of
-sixteen runs, one above the bar; Claude Sonnet 5.6's is eleven.
+sixteen runs, and nine would be below the bar; Claude Sonnet 5.6's is eleven.
 
 **One review counts in the version that was run again.** The supervisor
 refused Claude Sonnet 5.6's first review of package B, because the prose of

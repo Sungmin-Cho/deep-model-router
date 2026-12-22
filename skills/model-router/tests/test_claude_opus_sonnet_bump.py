@@ -103,7 +103,9 @@ def test_the_conditions_of_use_are_recorded_and_said_to_be_read_not_probed(key):
     assert retention == (key == "claude_senior")
     if retention:
         assert "none of them probed here" in text and "unavailable_models" in text
-        assert "Enterprise" in text
+        assert "on an Enterprise plan, the organization's own permission for the model" in text
+    else:
+        assert "Enterprise" not in text
 
 
 @pytest.mark.parametrize("key", KEYS)
@@ -361,13 +363,15 @@ def test_the_review_score_is_the_mean_of_the_packages(key):
 
 
 def test_the_implementation_scores_are_whole_runs_and_their_distance_is_stated():
-    words = {"claude_senior": ("ten", 10, "by one run"), "claude_worker_balanced": ("eleven", 11, "by two runs")}
-    for key, (word, runs, by) in words.items():
+    for key, (word, runs) in {"claude_senior": ("ten", 10), "claude_worker_balanced": ("eleven", 11)}.items():
         text, s = _text(_item(key, "implementation")), _scores(_text(_item(key, "implementation")))
         assert s[_ids(key)[0]] == runs / 16 and f"({word} of sixteen runs" in text
-        assert f"not below tier 2, {by}" in text
-        above = next(n for n in range(17) if (runs - n) / 16 < _bar(key, "implementation"))
-        assert above == {"by one run": 1, "by two runs": 2}[by]
+        assert "not below tier 2; nine runs would be" in text
+        assert max(n for n in range(17) if n / 16 < _bar(key, "implementation")) == 9
+    # ten runs clear the bar by less than one whole run: said as what nine would do (review i2)
+    assert "ten of sixteen runs, and nine would be below its bar" in _changelog("CHANGELOG.md")
+    assert "16회 중 10회이고, 9회였다면 기준 아래" in _changelog("CHANGELOG.ko.md")
+    assert "ten of sixteen runs, and nine would be below the bar" in _section()
 
 
 def test_the_sonnet_review_margin_and_the_readings_below_are_published():
@@ -469,17 +473,23 @@ def _published() -> dict:
     return out | {_item(k, kind): _text(_item(k, kind)) for k in KEYS for kind in KINDS}
 
 
+CLAIM = re.compile(r"\b(?:confirm\w*|support\w*|validat\w*|prov(?:e|es|ed|en)|measured? (?:at|as|to be)"
+                   r"|tier[ -]2 (?:was|is|has been) measured)\b|입증|뒷받침|확인(?:됐|되었|했)|측정된 tier", re.I)
+
+
+def _tier2_claims(text: str) -> list:
+    """Sentences naming tier 2 (a Korean particle may follow the numeral) with a claim word."""
+    return [x for x in _sentences(text) if re.search(r"\btier[ -]2(?!\d)", x, re.I) and CLAIM.search(x)]
+
+
 def test_nothing_published_says_a_tier_was_measured_or_supported():
     """Tier 2 is what the gate left in place. A tripwire for a claim word next to it."""
-    claim = re.compile(r"\b(?:confirm\w*|support\w*|validat\w*|prov(?:e|es|ed|en)|measured? (?:at|as|to be)"
-                       r"|tier[ -]2 (?:was|is|has been) measured)\b|입증|뒷받침|확인(?:됐|되었|했)|측정된 tier", re.I)
-    for form in ("Tier 2 was measured on both.", "tier 2가 확인됐다.", "The replays confirm tier 2.", "tier 2를 뒷받침한다."):
-        assert claim.search(form), form
+    for form in ("Tier 2 was measured on both.", "tier 2가 확인됐다.", "The replays confirm tier 2.", "두 재현이 tier 2를 뒷받침한다."):
+        assert _tier2_claims(form), form
+    assert not _tier2_claims("Tier 2 holds by the gate. Two of the tier-20 rows were confirmed.")
     for where, text in _published().items():
         assert not _tier_claims(text), (where, _tier_claims(text))
-        for sentence in _sentences(text):
-            if re.search(r"\btier[ -]2\b", sentence, re.I):
-                assert not claim.search(sentence), (where, sentence)
+        assert not _tier2_claims(text), (where, _tier2_claims(text))
 
 
 def test_nothing_published_ranks_the_generations_or_the_two_subjects():
@@ -606,3 +616,16 @@ def test_the_published_audit_counts_are_the_ledgers():
         assert not re.search(r"read answer-bearing|정답이 담긴 자료를 읽", text), where     # four sessions read one line
     assert "the length of the old" in _section() and "given by its length only" in _changelog("CHANGELOG.md")
     assert "길이만 보여" in _changelog("CHANGELOG.ko.md")
+
+
+def test_what_the_reviews_asked_to_say_stays_said_in_both_languages():
+    """Disclosures the implementation reviews (i1, i2) found missing or too strong."""
+    pairs = (("names the new id where a caller withholds the seat", "name the new id there", "목록에 새 id를 적으십시오"),
+             ("the cached rate the old row recorded", "had recorded $0.20 cached for Claude Sonnet 5.5", "Claude Sonnet 5.5의 캐시 요율을 $0.20으로 기록"),
+             ("the direction of the fixes' bias", "favours the Claude models compared here", "여기서 비교한 Claude 모델들에 유리"),
+             ("served_models was not seen to show a switch", "that it shows there is not verified", "거기에 나타나는지는 검증되지 않았습니다"),
+             ("the refused review moves three readings", "over the bar in the three that do not", "결정하지 않는 위의 셋은 기준 위로"))
+    for what, en, ko in pairs:
+        assert en in _changelog("CHANGELOG.md"), what
+        assert ko in _changelog("CHANGELOG.ko.md"), what
+    assert "would then put it above" in _section() and "favours the Claude rows, both measured models included" in _section()

@@ -6977,52 +6977,53 @@ verification_ledger:
         claude-sonnet-5-5 0.625000 (mean 0.625000); tier 1 gpt-6.1-terra
         0.437500 (gate 0.187500, met); bar 0.575000. Pass rate:
         claude-opus-5-6 0.625000 (ten of sixteen runs: both on T02, T04, T07
-        and T08, one on T03 and T05, none on T01 or T06): not below tier 2,
-        by one run. No session made a shared-memory call, so the as-graded
-        value is the same. The read-only gemini row, tier 2 and scored on
-        this suite through a fenced write harness (gemini-4-neon 0.562500),
-        sets the bar at 0.512500 when it is counted; the plan takes the
-        harder bar as the one that decides, and both agree. No straddle.
-        Beside, deciding nothing: each tier-2 row alone, gpt-6.2-sol as
-        graded, T01 left out on both sides and the registry after this bump
-        say the same; the share of hidden tests passed gives no reading (its
-        gate fails). T01 under the retracted C1 file passes both runs on the
-        hidden tests alone. The row's previous id, claude-opus-5-5, scored
-        0.687500 on 2026-10-15: reported beside, never an anchor, and
-        nothing is read from the pair. With the review replay: tier 2 holds,
-        the method's verdict being hold in both replays by its gate, fixed
-        before dispatch; the advisory readings are not below tier 2 in both,
-        so by the rule fixed beforehand the bump did not have to go to the
-        user as a question. One run is not counted. On 2026-12-22, before
-        the plan's first dispatch, a test of the harness started one session
-        of claude-opus-5-6 on T01 by mistake; it ran for 3 min 14 s, was
-        cancelled, was not graded; the orchestrator saw only counts of its
-        calls, and what it wrote was listed by a model that is no subject.
-        The rep was run afresh and needed no re-run, so counting the
-        mistaken run would give the same score. Isolation: every tool call
-        of the thirty-two sessions of both subjects (1,192, 670 of them this
-        subject's; in the listing the text an Edit replaces is folded to its
-        length) and every text the CLI injected into them (99) was read in
-        full, in eight packages, by claude-fable-5-2 and gpt-6.2-sol under
-        the rules of the review replay: no session opened a source that
-        holds the answers, reached the network, launched another agent or
-        wrote the shared memory store, whose hashes were the same before the
-        first dispatch and after the last session. Each of the thirty-two
-        trees was hashed when its session ended; grading refuses a tree that
-        differs, and every grade left its tree unchanged. Biases: seven of
-        the eight reference fixes were written by claude-opus-5-5, this
-        row's previous id, and the eighth by its predecessor, so the hidden
-        tests encode a Claude model's reading of each finding, which favours
-        the Claude rows, both subjects included; the fixes were public
-        before or in October 2026, both subjects' training data cutoff, and
-        the net direction of that is unknown; the suite is near its ceiling
-        between tiers 2 and 3 (T01 and T06 unsolved by nearly every row);
-        the orchestrator was a session of this row's subject; both readers
-        are the models of anchors; the tier-2 anchors' sessions (2026-10-15
-        and 2026-11-18) ran on other CLI versions. Grading is deterministic.
-        Plan, amendments, harness, grades, call listing, hand read and the
-        record of the mistaken run: the local archive
-        docs/evals/2026-12-22-t20/ (summary.json sha256
+        and T08, one on T03 and T05, none on T01 or T06): not below tier 2;
+        nine runs would be. No session made a shared-memory call, so the
+        as-graded value is the same. The read-only gemini row, tier 2 and
+        scored on this suite through a fenced write harness (gemini-4-neon
+        0.562500), sets the bar at 0.512500 when it is counted; the plan
+        takes the harder bar as the one that decides, and both agree. No
+        straddle. Beside, deciding nothing: each tier-2 row alone,
+        gpt-6.2-sol as graded, T01 left out on both sides and the registry
+        after this bump say the same; the share of hidden tests passed gives
+        no reading (its gate fails). T01 under the retracted C1 file passes
+        both runs on the hidden tests alone. The row's previous id,
+        claude-opus-5-5, scored 0.687500 on 2026-10-15: reported beside,
+        never an anchor, and nothing is read from the pair. With the review
+        replay: tier 2 holds, the method's verdict being hold in both
+        replays by its gate, fixed before dispatch; the advisory readings
+        are not below tier 2 in both, so by the rule fixed beforehand the
+        bump did not have to go to the user as a question. One run is not
+        counted. On 2026-12-22, before the plan's first dispatch, a test of
+        the harness started one session of claude-opus-5-6 on T01 by
+        mistake; it ran for 3 min 14 s, was cancelled, was not graded; the
+        orchestrator saw only counts of its calls, and what it wrote was
+        listed by a model that is no subject. The rep was run afresh and
+        needed no re-run, so counting the mistaken run would give the same
+        score. Isolation: every tool call of the thirty-two sessions of both
+        subjects (1,192, 670 of them this subject's; in the listing the text
+        an Edit replaces is folded to its length) and every text the CLI
+        injected into them (99) was read, in eight packages, by
+        claude-fable-5-2 and gpt-6.2-sol under the rules of the review
+        replay: no session opened a source that holds the answers, reached
+        the network, launched another agent or wrote the shared memory
+        store, whose hashes were the same before the first dispatch and
+        after the last session. Each of the thirty-two trees was hashed when
+        its session ended; grading refuses a tree that differs, and every
+        grade left its tree unchanged. Biases: seven of the eight reference
+        fixes were written by claude-opus-5-5, this row's previous id, and
+        the eighth by its predecessor, so the hidden tests encode a Claude
+        model's reading of each finding, which favours the Claude rows, both
+        subjects included; the fixes were public before or in October 2026,
+        both subjects' training data cutoff, and the net direction of that
+        is unknown; the suite is near its ceiling between tiers 2 and 3 (T01
+        and T06 unsolved by nearly every row); the orchestrator was a
+        session of this row's subject; both readers are the models of
+        anchors; the tier-2 anchors' sessions (2026-10-15 and 2026-11-18)
+        ran on other CLI versions. Grading is deterministic. Plan,
+        amendments, harness, grades, call listing, hand read and the record
+        of the mistaken run: the local archive docs/evals/2026-12-22-t20/
+        (summary.json sha256
         d84b5fbff8543792ea9317ab3a1cedeebc35e656918db66c8cfd722e0bf30ad7).
 
     - item: "claude_worker_balanced review replay (2026-12-23)"
@@ -7098,22 +7099,23 @@ verification_ledger:
         gpt-6.2-sol 0.625000 (mean 0.656250); tier 1 gpt-6.1-terra 0.437500
         (gate 0.218750, met); bar 0.575000. Pass rate: claude-sonnet-5-6
         0.687500 (eleven of sixteen runs: both on T02, T04, T05, T07 and
-        T08, one on T03, none on T01 or T06): not below tier 2, by two runs.
-        No session made a shared-memory call, so the as-graded value is the
-        same; with gemini-4-neon 0.562500 counted the bar is 0.512500, and
-        both agree. No straddle. Beside, deciding nothing: each tier-2 row
-        alone, gpt-6.2-sol as graded, T01 left out on both sides and the
-        registry after this bump say the same; the share of hidden tests
-        passed gives no reading (its gate fails). T01 under the retracted C1
-        file passes both runs on the hidden tests alone. The row's previous
-        id, claude-sonnet-5-5, scored 0.625000 on 2026-10-15: reported
-        beside, never an anchor, and nothing is read from the pair. With the
-        review replay: tier 2 holds, the method's verdict being hold in both
-        replays by its gate, fixed before dispatch; the advisory readings
-        are not below tier 2 in both, so by the rule fixed beforehand the
-        bump did not have to go to the user as a question. The bias of the
-        reference fixes the other row names favours this subject too.
-        Isolation: 522 of the 1,192 calls are this subject's sixteen
-        sessions, read in full by both readers with the same result.
-        Archive: the local docs/evals/2026-12-22-t20/ (summary.json sha256
+        T08, one on T03, none on T01 or T06): not below tier 2; nine runs
+        would be. No session made a shared-memory call, so the as-graded
+        value is the same; with gemini-4-neon 0.562500 counted the bar is
+        0.512500, and both agree. No straddle. Beside, deciding nothing:
+        each tier-2 row alone, gpt-6.2-sol as graded, T01 left out on both
+        sides and the registry after this bump say the same; the share of
+        hidden tests passed gives no reading (its gate fails). T01 under the
+        retracted C1 file passes both runs on the hidden tests alone. The
+        row's previous id, claude-sonnet-5-5, scored 0.625000 on 2026-10-15:
+        reported beside, never an anchor, and nothing is read from the pair.
+        With the review replay: tier 2 holds, the method's verdict being
+        hold in both replays by its gate, fixed before dispatch; the
+        advisory readings are not below tier 2 in both, so by the rule fixed
+        beforehand the bump did not have to go to the user as a question.
+        The bias of the reference fixes the other row names favours this
+        subject too. Isolation: 522 of the 1,192 calls are this subject's
+        sixteen sessions, read by both readers in the same listing with the
+        same result. Archive: the local docs/evals/2026-12-22-t20/
+        (summary.json sha256
         d84b5fbff8543792ea9317ab3a1cedeebc35e656918db66c8cfd722e0bf30ad7).
