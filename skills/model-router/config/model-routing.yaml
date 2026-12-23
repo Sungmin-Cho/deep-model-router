@@ -1387,13 +1387,19 @@ transports:
   claude_code:
     native: { mechanism: agent_tool_subagent, isolation: context_isolation }
     to_openai:
-      mechanism: "codex exec -m <id> -c model_reasoning_effort=<effort> -s <sandbox> --skip-git-repo-check \"<prompt>\""
+      # --ignore-rules (1.27.3, issue #84): without it a command line made
+      # only of prefixes the user has allow-listed in
+      # $CODEX_HOME/rules/*.rules runs OUTSIDE <sandbox>, unmarked, and
+      # --ignore-user-config does not switch that file off. Needs codex-cli
+      # 0.122.0. What it does not close: adapters.md, "What the codex
+      # sandbox flag holds".
+      mechanism: "codex exec -m <id> -c model_reasoning_effort=<effort> -s <sandbox> --skip-git-repo-check --ignore-rules \"<prompt>\""
       # The read-only REVIEWER seat (1.17.0, design 2026-09-25 DD-B9, plan B8):
       # the same argv plus --ignore-user-config --ephemeral, which cut boot input
       # 27,461 -> 19,924 tokens (-27.4%) on a paired run with the review format
       # intact. <sandbox> is read-only here. The maker seat keeps `mechanism`:
       # only the reviewer was measured. See the ledger row.
-      mechanism_reviewer: "codex exec -m <id> -c model_reasoning_effort=<effort> -s <sandbox> --skip-git-repo-check --ignore-user-config --ephemeral \"<prompt>\""
+      mechanism_reviewer: "codex exec -m <id> -c model_reasoning_effort=<effort> -s <sandbox> --skip-git-repo-check --ignore-rules --ignore-user-config --ephemeral \"<prompt>\""
       isolation: separate_process
       verified: true
       # Whether this direction may seat WRITE work. Declared, never inferred:
@@ -1611,7 +1617,9 @@ transports:
     to_openai:
       # Same per-direction rule; probed 2026-08-29 from the same darwin
       # grok host. See the "grok -> OpenAI transport" ledger entry.
-      mechanism: "codex exec -m <id> -c model_reasoning_effort=<effort> -s <sandbox> --skip-git-repo-check \"<prompt>\""
+      # --ignore-rules was added in 1.27.3 to match claude_code.to_openai
+      # and was not re-probed from a grok host (its ledger row says so).
+      mechanism: "codex exec -m <id> -c model_reasoning_effort=<effort> -s <sandbox> --skip-git-repo-check --ignore-rules \"<prompt>\""
       isolation: separate_process
       verified: true
       write_verified: true
@@ -7119,3 +7127,108 @@ verification_ledger:
         same result. Archive: the local docs/evals/2026-12-22-t20/
         (summary.json sha256
         d84b5fbff8543792ea9317ab3a1cedeebc35e656918db66c8cfd722e0bf30ad7).
+
+    - item: "transports.claude_code.to_openai.mechanism_reviewer (--ignore-rules recipe)"
+      status: verified
+      probed_on: "2026-12-23"
+      attempt_id: "r2-reviewer-flag-1"
+      cli_version: "codex-cli 0.179.0"
+      argv: "codex exec -m gpt-6-luna -c model_reasoning_effort=low -s read-only --skip-git-repo-check --ignore-rules --ignore-user-config --ephemeral --json -"
+      evidence: >
+        Issue #84, from a Claude Code host on Darwin 27.3.0 through this
+        checkout's dispatch_agent.py. The user's rules file held 90 lines, all
+        `allow` (sha256 b363981d5ef8..., equal before and after every round but
+        the third, which did not check it). One session per arm issued five
+        commands: allow-listed `mkdir -p` outside the writable roots, the same
+        as `/bin/mkdir -p`, two of them joined by `;`, `touch` outside (no rule
+        names it) and allow-listed `gh pr list`. Read from the file system and
+        the JSONL command records: without the flag (r1-reviewer-noflag,
+        r2-reviewer-noflag-1) every `mkdir` made its directory and `gh`
+        answered, and only `touch` was refused; with it (r2-reviewer-flag-1,
+        r2-reviewer-flag-2) all five were issued and failed, `gh` because it
+        could not connect. A first arm with the flag (r1-reviewer-flag) is no
+        evidence: the model declined to issue the commands. The string as
+        shipped, rendered from this file, then returned a gradable review
+        (r6-reviewer-yaml: SUCCEEDED, verdict PASS). Asked to run one command
+        with escalated permissions, the recipe failed the request, on-request
+        having nobody to answer in `codex exec` (r5-reviewer-escalate). Boot
+        input, one pair, a one-word prompt: 27695 tokens without the flag, 26011
+        with it (-6.1%). Not re-measured: the shapes a rule does not cover,
+        which 0.177.4 sandboxed as a whole. Archive: the local
+        docs/research/2026-12-23-issue-84-ignore-rules/.
+
+    - item: "transports.claude_code.to_openai.mechanism and transports.claude_code.to_openai.write_verified (--ignore-rules recipe)"
+      status: verified
+      probed_on: "2026-12-23"
+      attempt_id: "r6-maker-yaml"
+      cli_version: "codex-cli 0.179.0"
+      argv: "codex exec -m gpt-6-luna -c model_reasoning_effort=low -s workspace-write --skip-git-repo-check --ignore-rules -"
+      evidence: >
+        Same host, rules file and supervisor as the row above. This recipe reads
+        the user's config.toml, which here sets approval_policy "never". Write
+        axis: the argv probe_maker builds from this file made the asked file
+        with the asked content in a disposable cwd (SUCCEEDED, termination
+        confirmed; the decoded, trimmed text equals the token, sha256
+        4c64d587d46a657e2259d77fa3c1dc57274d5b10ce33e7f53bcaf0f572b0dbcb); not
+        the attended probe-maker command. Containment, the same argv with
+        --json: without the flag (r1-worker-noflag) the three `mkdir` forms and
+        `gh pr list` left the sandbox and `touch` did not; with it
+        (r1-worker-flag) all five were issued and failed, `gh` because it could
+        not connect. Cost, one session per arm in throwaway repositories outside
+        /tmp, every command allow-listed: without the flag
+        (r2-worker-cost-noflag) `npm test`, `uv run pytest -q`, `git add`, `git
+        commit -m` and `git fetch` all worked; with it (r2-worker-cost-flag)
+        `git add` and `git commit` could not create .git/index.lock, `git fetch`
+        could not open .git/FETCH_HEAD, uv could not initialise its cache, and
+        the script behind `npm test`, which catches and prints each error, was
+        refused a write outside, a listen on 127.0.0.1 and an HTTPS request.
+        With -c sandbox_workspace_write.network_access=true and --add-dir on the
+        uv cache as well (r2-worker-cost-flag-remedy) uv, the listen and the
+        request worked, and the write outside and the three git commands stayed
+        refused. With neither, but -c shell_environment_policy.set.UV_CACHE_DIR
+        naming a directory in the workspace (r4-worker-uv-cache-set), `uv run
+        pytest -q` passed in a project whose environment was already installed;
+        the same variable exported to the supervisor (r4-worker-uv-cache-in-cwd)
+        did not reach the command. `git add` and `git commit` in a linked
+        worktree: worked without the flag, refused with it (r2-worker-linked-*).
+        Not closed by the flag: a request to run one command with escalated
+        permissions. Every arm's brief asked for that command and that request,
+        and the CLI's own session record (rows/escalation-rollouts.json) shows
+        the request, the effective policy and the answer. Rejected under this
+        config's "never" (r5-worker-escalate); failed for want of an answer
+        under -c approval_policy="on-request" with approvals_reviewer="user"
+        (r7-worker-asks-no-reviewer). With "on-request" and
+        approvals_reviewer="auto_review" the automatic reviewer answered
+        "allow", its reason that the user had authorized that exact command, and
+        the directory outside was made (r5-worker-escalate-auto-review). -c
+        approval_policy="never" beside the same reviewer rejected it
+        (r6-worker-escalate-never). The "on-request" and reviewer settings were
+        given with -c. Two arms meant to give them in a project's config file
+        are no evidence: the file did not take effect (r7-worker-file-asks*).
+        Boot input, one pair: 30143 tokens in both arms.
+
+    - item: "transports.grok.to_openai.mechanism (--ignore-rules recipe)"
+      status: assumed
+      probed_on: "2026-12-23"
+      evidence: >
+        Not probed: no grok host was run for this change. The string is the
+        claude_code.to_openai one, measured from a Claude Code host (the row
+        above), and the flag is read by the codex child, not by the host. The
+        2026-08-29 grok-host probe stands for the direction without the flag.
+
+    - item: "codex native subagents under the user's rules (--ignore-rules on the parent session)"
+      status: verified
+      probed_on: "2026-12-23"
+      attempt_id: "r2-subagent-flag-1"
+      cli_version: "codex-cli 0.179.0"
+      argv: "codex exec -m gpt-6-luna -c model_reasoning_effort=low -s read-only --skip-git-repo-check --ignore-rules --ignore-user-config --subagents --json -"
+      evidence: >
+        A `codex exec` parent told to spawn one subagent and to run nothing
+        itself: the subagent's allow-listed `mkdir -p` outside the writable
+        roots made its directory under a parent without the flag
+        (r1-subagent-noflag, r2-subagent-noflag-1) and was refused, as the
+        subagent reported, under one with it. One earlier arm with the flag
+        (r1-subagent-flag) is no evidence: the spawn itself failed. The
+        interactive CLI rejects the flag (`codex --ignore-rules`: unexpected
+        argument), so on an interactive Codex host a native subagent keeps the
+        user's rules; inferred, no interactive session was run.

@@ -41,7 +41,10 @@ Design rules this file enforces:
   dispatch this supervisor cannot tell is grok, because that would require
   reading its argv. That residue belongs to the Layer B recipe and the
   evidence chain, and `references/adapters.md` documents it as a boundary
-  rather than leaving it silent.
+  rather than leaving it silent. The exception is a codex child, recognised
+  by the program argv launches: it is refused under the receipt guard
+  (DD-B9) and warned about without `--ignore-rules` (issue #84). Neither
+  reading grades an attempt or enters a receipt.
 - `--attempt-id` must match a safe identifier grammar before any path is
   built from it, and every path derived from it must resolve inside
   `--receipt-dir` — no `../` escape; every subcommand (`run`, `status`,
@@ -2944,8 +2947,8 @@ _CODEX_WRAPPERS: dict[str, frozenset[str]] = {
 }
 
 
-def _launched_program(argv: list[str]) -> str | None:
-    """Basename of the program argv actually runs, looking through wrappers.
+def _launched_index(argv: list[str]) -> int | None:
+    """Index in argv of the program it actually runs, looking through wrappers.
 
     argv[0] is the program unless it is a known wrapper (env, npx, node), in
     which case the program is the wrapper's first operand: the first word
@@ -2957,7 +2960,7 @@ def _launched_program(argv: list[str]) -> str | None:
         name = os.path.basename(argv[i])
         takes_value = _CODEX_WRAPPERS.get(name)
         if takes_value is None:
-            return name
+            return i
         i += 1
         while i < len(argv):
             word = argv[i]
@@ -2977,20 +2980,45 @@ def _launched_program(argv: list[str]) -> str | None:
 def _launches_codex(argv: list[str]) -> bool:
     """True when the executable argv launches is codex.
 
-    The one place this supervisor reads argv, and only to REFUSE (DD-B9):
-    codex applies its own Seatbelt whether or not argv says so — an explicit
-    `-s`/`--sandbox`, its `exec` default, a `--full-auto` preset, a `-c
-    sandbox_mode=…` override or config.toml — so matching sandbox flags would
-    miss every implicit case (i1r1 opus F5). Only the launched program counts
-    (i1r2 opus F1): an argument that merely names a path ending in `codex`
-    (`--add-dir ~/src/codex`) is not a codex child.
+    What this supervisor reads argv for, and only to REFUSE a guarded codex
+    child (DD-B9) or to WARN about one that keeps the user's rules
+    (`_codex_rules_apply`, issue #84) — never to grade or record. For the
+    refusal the program is enough: codex applies its own Seatbelt whether or
+    not argv says so — an explicit `-s`/`--sandbox`, its `exec` default, a
+    `--full-auto` preset, a `-c sandbox_mode=…` override or config.toml — so
+    matching sandbox flags would miss every implicit case (i1r1 opus F5).
+    Only the launched program counts (i1r2 opus F1): an argument that merely
+    names a path ending in `codex` (`--add-dir ~/src/codex`) is not a codex
+    child.
     """
-    program = _launched_program(argv)
-    if program is None:
+    at = _launched_index(argv)
+    if at is None:
         return False
+    program = os.path.basename(argv[at])
     stem, ext = os.path.splitext(program)
     return program == "codex" or (ext in (".js", ".mjs", ".cjs")
                                   and stem == "codex")
+
+
+CODEX_IGNORE_RULES = "--ignore-rules"
+
+
+def _codex_rules_apply(argv: list[str]) -> bool:
+    """True when argv launches codex without `--ignore-rules` (issue #84).
+
+    Then every command line made only of prefixes allow-listed in the user's
+    or a trusted project's rules files runs outside the child's sandbox. Only
+    codex's own options count: a word before the program is the wrapper's,
+    one after `--` is the prompt. Where among them the flag stands is not
+    checked: codex refuses to start on one it does not accept there. A codex
+    started by a shell string or a script is not seen (`_launched_index`).
+    """
+    if not _launches_codex(argv):
+        return False
+    options = argv[_launched_index(argv) + 1:]
+    if "--" in options:
+        options = options[:options.index("--")]
+    return CODEX_IGNORE_RULES not in options
 
 
 def cmd_run(args) -> int:
@@ -3200,6 +3228,17 @@ def _run_attempt(args, pins: list[dict]) -> int:
         print("--allow-nested-sandbox without --receipt-guard constrains "
               "nothing", file=sys.stderr)
         return 2
+
+    # A warning and not a refusal (issue #84): the attempt is graded the
+    # same, the receipt's argv shows the missing flag, and a caller pinned
+    # to a codex older than the flag can still dispatch.
+    if _codex_rules_apply(args.argv):
+        print("warning: codex child without --ignore-rules: a command line "
+              "made only of prefixes allow-listed in $CODEX_HOME/rules or a "
+              "trusted project's .codex/rules runs outside the sandbox, if the "
+              "child has one, read-only included. Add --ignore-rules after "
+              "`codex exec` (codex-cli 0.122.0 or later; "
+              "references/adapters.md).", file=sys.stderr)
 
     if args.seat_profile == MAKER_SEAT_PROFILE:
         missing = [name for name, attr in MAKER_SEAT_REQUIRED

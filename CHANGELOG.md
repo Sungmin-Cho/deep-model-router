@@ -9,6 +9,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.27.3] — 2026-12-23 (codex seats ignore the user's rules files)
+
+### Security
+
+- Keep a user's allow-listed commands from taking a codex seat out of its sandbox. A command line made only of prefixes the user once approved in the Codex CLI ("always allow this prefix"), or a trusted project's rules allow, runs outside the sandbox, with nothing in the session record to mark it, so a reviewer dispatched read-only could write files and reach the network, and a worker could leave its workspace. Every codex recipe, and the router's own probes and evaluation runs, now pass `--ignore-rules`. Measured on Codex CLI 0.179.0 with both seats beside the same recipe without the flag: allow-listed commands that left the sandbox without it are refused with it.
+- Warn when a codex child is dispatched without the flag. The supervisor prints one line and runs the attempt as before; it refuses nothing new.
+
+### Changed
+
+- A codex worker can no longer get past its sandbox through the user's approved commands, and work that relied on doing so stops working. Measured on commands the user had allow-listed: `git add`, `git commit` and `git fetch` are refused, so the caller fetches before the dispatch and commits the worker's work after it; `uv run pytest` is refused because its cache lies outside the workspace; and a test that opens a local port or uses the network is refused it. A cache can be pointed into the workspace with nothing else opened. Ports and the network come back only together, with `-c sandbox_workspace_write.network_access=true`, which gives the worker the whole internet beside its read access to the user's files. The adapter reference has the options and what each one opens.
+- Codex seats need Codex CLI 0.122.0 or later, the first version whose source has the flag.
+- Document what the codex sandbox flag holds and what it does not, per CLI version, in the adapter reference.
+- An OpenAI model id the scheduled check has put on a machine's local overlay is probed again under the new recipe before it is used.
+
+### Known
+
+- One way out of a worker's sandbox stays open where the user's Codex configuration asks for approvals and hands them to the CLI's automatic reviewer (`approval_policy = "on-request"` with `approvals_reviewer = "auto_review"`): asked to run one command without the sandbox, that reviewer allowed it, with the flag set. The worker's brief had named that command, and the reviewer gave that as its reason. Adding `-c 'approval_policy="never"'` to the worker's command closes it. The reviewer recipe does not read that configuration, and the same request failed there because nobody could answer it.
+- A Codex host's native subagents are not covered. They follow the session they are spawned in, and the interactive CLI does not accept the flag, so there they should keep the user's approved commands (inferred; no interactive session was run). A reviewer that must be read-only on that host runs as a separate `codex exec` process.
+- The flag skips the user's and the project's rules files whole, so rules that forbid a command or ask first stop applying too. Machine-wide rules under `/etc/codex` stay, and one that allows a command would still take it out of the sandbox. This was read from the CLI's source, not measured.
+- The recipe a Grok host uses for a codex seat got the same flag and was not run from one.
+
 ## [1.27.2] — 2026-12-23 (Claude Opus 5.6 and Claude Sonnet 5.6)
 
 ### Changed

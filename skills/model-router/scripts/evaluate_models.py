@@ -255,7 +255,7 @@ def run(args):
         cmd=[sys.executable,str(HERE/'dispatch_agent.py'),'run','--attempt-id',attempt,'--receipt-dir',str(receipts),
              '--deadline-seconds',str(args.deadline),'--grace-seconds','3','--seat','worker','--runtime','codex',
              '--model-id',model,'--effort-native',native,'--host-cli-version',version,'--child-cwd',str(scratch),'--prompt-file',str(prompt),
-             '--receipt-guard',receipt_guard.GUARD_NAME,*NESTED_SANDBOX_OPT_IN,'--','codex','exec','--ignore-user-config','--skip-git-repo-check',
+             '--receipt-guard',receipt_guard.GUARD_NAME,*NESTED_SANDBOX_OPT_IN,'--','codex','exec','--ignore-user-config','--ignore-rules','--skip-git-repo-check',
              '--ephemeral','--sandbox','read-only','--disable','shell_tool','--disable','unified_exec','--disable','multi_agent',
              '-c','project_doc_max_bytes=0','-c','web_search="disabled"','-c',f'model_reasoning_effort="{native}"',
              '--output-schema',str(shape),'--json','-m',model,'-']
