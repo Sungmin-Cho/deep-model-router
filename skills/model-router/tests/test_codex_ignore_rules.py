@@ -13,7 +13,7 @@ from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
-from test_dispatch import (CODEX_TEXT_ARGS, HAPPY, _fake_codex_bin, _in_process, run_dispatch,
+from test_dispatch import (CODEX_TEXT_ARGS, GUARD_ARGS, HAPPY, _fake_codex_bin, _in_process, run_dispatch,
                            write_fake)
 from test_docs import _assert_argv_binds_mechanism, _mechanisms, _whole_token
 
@@ -73,8 +73,9 @@ def test_the_codex_recipes_stay_one_argv():
 
 
 def _codex_fences(text):
-    return [[t for t in f.replace("\\\n", " ").split()]
-            for f in re.findall(r"```bash\n(.*?)```", text, re.S) if "codex exec" in f]
+    """Each fence's codex child argv, from `codex exec` on, whatever the fence's language."""
+    return [f.replace("\\\n", " ")[f.replace("\\\n", " ").index("codex exec"):].split()
+            for f in re.findall(r"^```\w*\n(.*?)^```", text, re.S | re.M) if "codex exec" in f]
 
 
 def _section(header):
@@ -142,24 +143,28 @@ def test_the_measurement_tool_compares_the_two_shipped_recipes():
     current = measure_codex_recipe.current_argv("codex", "demo-9")
     assert current == _render(cc["mechanism"], sandbox="read-only", extra=["--json"])
     candidate = current[:-1] + measure_codex_recipe.CANDIDATE_FLAGS + current[-1:]
-    assert sorted(candidate) == sorted(
-        _render(cc["mechanism_reviewer"], sandbox="read-only", extra=["--json"]))
+    assert [t for t in candidate if t != "--json"] == _render(
+        cc["mechanism_reviewer"], sandbox="read-only")
 
 
 @pytest.mark.parametrize("host,name,key,mech", CODEX_RECIPES)
 def test_a_ledger_row_says_what_stands_behind_the_recipe(host, name, key, mech):
-    """By machine path. A verified row's argv must be this recipe, flag included; a direction that
-    was not re-probed says `assumed` and quotes no argv, so nobody reads it as a measurement."""
+    """By machine path. The Claude Code recipes were measured: their row is verified, and its argv is
+    that recipe, flag and sandbox included. The grok one was not: its row says `assumed` and quotes
+    no argv, so nobody reads it as a measurement. A probe from a grok host changes this test."""
     needle = f"transports.{host}.{name}.{key}"
     rows = [r for r in CFG["verification_ledger"]["entries"]
             if _whole_token(needle, str(r["item"])) and FLAG in str(r["item"])]
-    assert rows, needle
-    for row in rows:
-        assert row["status"] in ("verified", "assumed"), row["item"]
-        if row["status"] == "verified":
-            _assert_argv_binds_mechanism(mech, row["argv"], needle)
-        else:
-            assert "argv" not in row, row["item"]
+    assert len(rows) == 1, needle
+    row = rows[0]
+    if host == "grok":
+        assert row["status"] == "assumed" and "argv" not in row and "attempt_id" not in row
+        return
+    assert row["status"] == "verified" and row["attempt_id"] and "0.179.0" in row["cli_version"]
+    _assert_argv_binds_mechanism(mech, row["argv"], needle)
+    toks = row["argv"].split()
+    assert toks[toks.index("-s") + 1] == ("read-only" if key == "mechanism_reviewer"
+                                          else "workspace-write")
 
 
 # --- `dispatch_agent.py run` warns, and only warns -------------------------
@@ -171,7 +176,7 @@ def test_run_warns_about_a_codex_child_without_the_flag_and_runs_it(tmp_path):
     assert proc.returncode == 0, proc.stderr
     assert receipt["result"]["state"] == "SUCCEEDED"
     assert proc.stderr.count(WARNING) == 1
-    assert "outside the sandbox" in proc.stderr
+    assert "outside the sandbox" in proc.stderr and "references/adapters.md" in proc.stderr
 
 
 def test_run_is_silent_when_the_flag_is_there(tmp_path):
@@ -180,6 +185,15 @@ def test_run_is_silent_when_the_flag_is_there(tmp_path):
                            schema="none", extra=CODEX_TEXT_ARGS)
     assert proc.returncode == 0, proc.stderr
     assert WARNING not in proc.stderr
+
+
+def test_the_flag_does_not_lift_the_receipt_guard_refusal(tmp_path):
+    codex = _fake_codex_bin(tmp_path)
+    proc, receipt = run_dispatch(tmp_path, [codex, "exec", "-s", "read-only", FLAG, "-"],
+                                 schema="none", extra=GUARD_ARGS + CODEX_TEXT_ARGS)
+    assert proc.returncode == 2, proc.stderr
+    assert receipt is None
+    assert "--receipt-guard with a codex child is refused" in proc.stderr
 
 
 def test_run_is_silent_for_a_child_that_is_not_codex(tmp_path):
@@ -197,8 +211,12 @@ def test_run_is_silent_for_a_child_that_is_not_codex(tmp_path):
     (["env", "A=1", "/opt/bin/codex", "exec", FLAG, "-"], False),
     (["env", "--", "codex", "exec", FLAG, "-"], False),
     (["npx", "-y", "codex", "exec"], True),
+    (["node", "/x/bin/codex.js", "exec", "-"], True),
+    (["node", "/x/bin/codex.js", "exec", FLAG, "-"], False),
     # After `--` the words are the prompt; before the program they are the wrapper's.
     (["codex", "exec", "--", FLAG], True),
+    # The documented boundary: codex started by a shell string is not recognised.
+    (["sh", "-c", "codex exec -"], False),
     (["npx", FLAG, "codex", "exec", "-"], True),
     (["claude", "-p", "x", "--add-dir", "/x/codex"], False),
     ([], False),

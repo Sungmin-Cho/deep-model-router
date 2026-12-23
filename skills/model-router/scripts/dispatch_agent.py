@@ -3006,10 +3006,12 @@ CODEX_IGNORE_RULES = "--ignore-rules"
 def _codex_rules_apply(argv: list[str]) -> bool:
     """True when argv launches codex without `--ignore-rules` (issue #84).
 
-    Then every command line made only of prefixes the user allow-listed in
-    `$CODEX_HOME/rules/*.rules` runs outside the sandbox argv asks for. Only
+    Then every command line made only of prefixes allow-listed in the user's
+    or a trusted project's rules files runs outside the child's sandbox. Only
     codex's own options count: a word before the program is the wrapper's,
-    one after `--` is the prompt.
+    one after `--` is the prompt. Where among them the flag stands is not
+    checked: codex refuses to start on one it does not accept there. A codex
+    started by a shell string or a script is not seen (`_launched_index`).
     """
     if not _launches_codex(argv):
         return False
@@ -3232,9 +3234,10 @@ def _run_attempt(args, pins: list[dict]) -> int:
     # to a codex older than the flag can still dispatch.
     if _codex_rules_apply(args.argv):
         print("warning: codex child without --ignore-rules: a command line "
-              "made only of prefixes allow-listed in $CODEX_HOME/rules runs "
-              "outside the sandbox this argv asks for, read-only included. Add "
-              "--ignore-rules after `codex exec` (codex-cli 0.122.0 or later; "
+              "made only of prefixes allow-listed in $CODEX_HOME/rules or a "
+              "trusted project's .codex/rules runs outside the sandbox, if the "
+              "child has one, read-only included. Add --ignore-rules after "
+              "`codex exec` (codex-cli 0.122.0 or later; "
               "references/adapters.md).", file=sys.stderr)
 
     if args.seat_profile == MAKER_SEAT_PROFILE:

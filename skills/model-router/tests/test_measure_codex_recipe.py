@@ -82,6 +82,7 @@ def test_a_measured_pair_compares_boot_input_and_format(tmp_path):
     assert not Path(calls[0][-1][4:]).exists()
     current, candidate = [c[:-1] for c in calls]
     assert "--ephemeral" not in current and "--ignore-user-config" not in current
+    assert current.count("--ignore-rules") == candidate.count("--ignore-rules") == 1
     assert candidate[:-1] == current[:-1] + ["--ignore-user-config", "--ephemeral"]
     assert current[current.index("-s") + 1] == "read-only" and current[-1] == "-"
     summary = json.loads((tmp_path / "out" / "b8-summary.json").read_text())

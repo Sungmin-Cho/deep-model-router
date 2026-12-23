@@ -229,8 +229,9 @@ explains what carries the control instead.
 **Fences mirror the YAML.** Every command fence in this section is Layer B's
 prose rendering of the matching `transports` mechanism in
 `config/model-routing.yaml` — the same argv shape, token-for-token (modulo
-line wrapping for readability); a `codex exec` fence carries `-s <sandbox>`
-and `--skip-git-repo-check` wherever the YAML mechanism does, and a mismatch
+line wrapping for readability); a `codex exec` fence carries `-s <sandbox>`,
+`--skip-git-repo-check` and `--ignore-rules` wherever the YAML mechanism does,
+and a mismatch
 between the two is a bug, not an intentional variant.
 
 ### Claude Code
@@ -249,9 +250,9 @@ codex exec -m <id> \
     "<prompt>"
 ```
 
-`<sandbox>` is `read-only` or `workspace-write`. `--ignore-rules` (1.27.3) is
-what makes it hold; see "What the codex sandbox flag holds" below, which also
-says what a worker loses by it.
+`<sandbox>` is `read-only` or `workspace-write`. `--ignore-rules` (1.27.3) keeps
+the commands the user has allow-listed inside it; "What the codex sandbox flag
+holds" below says what a worker loses by that and what can still get out.
 
 A read-only **reviewer** seat (`mechanism_reviewer`, 1.17.0) adds two flags:
 
@@ -713,8 +714,10 @@ claim and a review built on it stays degraded.
 commands. Each "always allow this prefix" answer in the codex TUI adds a line to
 `$CODEX_HOME/rules/*.rules`, and a command line **every simple command of which
 matches an `allow` line runs outside the sandbox**: no approval request, nothing
-in the session record that marks it. `--ignore-user-config` does not switch that
-file off. `--ignore-rules` does, and every codex recipe above carries it.
+in the session record that marks it. A trusted project's `.codex/rules/*.rules`
+are read the same way (from the CLI's source; the user's file was measured).
+`--ignore-user-config` switches neither off. `--ignore-rules` does, and every
+codex recipe above carries it.
 
 Measured on codex-cli 0.179.0 (macOS, 2026-12-23) with both shipped recipes under
 the supervisor, each beside the same argv without the flag:
@@ -722,36 +725,55 @@ the supervisor, each beside the same argv without the flag:
 | Command the model ran | without the flag | with it |
 |---|---|---|
 | allow-listed `mkdir -p` outside the writable roots, also as `/bin/mkdir -p` and as two joined by `;` | ran, `read-only` and `workspace-write` alike | refused |
-| allow-listed `gh pr list` (network) | ran, in both | no network |
+| allow-listed `gh pr list` (network) | ran, in both | could not connect |
 | `touch` outside the writable roots, which no line names | refused | refused |
 
-The approval policy makes no difference: the reviewer recipe ran under the CLI's
-default, the worker recipe under this machine's `approval_policy = "never"`. On
-0.177.4 a line that mixes an allow-listed command with any other, redirects, or
-goes through a wrapper (`env`, `sh -c`) stayed inside as a whole; that was not
-measured again.
+Both approval policies met here gave this result: the reviewer recipe runs under
+the CLI's default (`on-request`), the worker recipe under this machine's
+`approval_policy = "never"`. On 0.177.4 a line that mixes an allow-listed command
+with any other, redirects, or goes through a wrapper (`env`, `sh -c`) stayed
+inside as a whole; that was not measured again.
 
 **What a worker loses.** Commands that worked only because the user had
 allow-listed them now meet the sandbox, as they always did on a machine without
 such lines. In a `workspace-write` seat:
 
-| Allow-listed command | without the flag | with it | with it, network on and the uv cache added |
+| Allow-listed command | without the flag | with it | with it, plus `--add-dir <uv cache>` and the network on |
 |---|---|---|---|
-| `git add`, `git commit -m`, `git fetch` | ran | refused: `.git` is read-only, in a plain checkout and (`add`, `commit`) in a linked worktree | refused |
+| `git add`, `git commit -m`, `git fetch` in a plain checkout | ran | refused: `.git` is read-only | refused |
+| `git add`, `git commit -m` in a linked worktree | ran | refused | not run |
 | `uv run pytest` | ran | refused: the uv cache is outside the writable roots | ran |
 | `npm test`: writing in the working directory | ran | ran | ran |
+| `npm test`: writing outside it | ran | refused | refused |
 | `npm test`: listening on 127.0.0.1, an HTTPS request | ran | refused | ran |
 
-So the caller commits a codex worker's work, not the worker. A seat whose tests
-need the network or a cache asks for exactly that:
-`-c sandbox_workspace_write.network_access=true`, `--add-dir <cache dir>`. Do not
-drop `--ignore-rules` to get them back: that opens everything the user ever
-approved, `gh pr merge` or `git push origin` included. A test command can also
-exit 0 while its tests skipped what the sandbox refused, so read its output.
+So the caller fetches before the dispatch and commits after it; the worker does
+neither. What a seat needs beyond that goes in as an option after `codex exec`,
+the narrowest that serves:
 
-**What else the flag switches off.** It skips the user's and the project's rules
-files whole, their `prompt` and `forbidden` lines too; rules an administrator
-manages stay. This is read from the CLI's source, not measured.
+- *A tool cache.* Point it into the workspace:
+  `-c 'shell_environment_policy.set.UV_CACHE_DIR="<dir in the workspace>"'`. With
+  the project's environment already installed, `uv run pytest` then passed with
+  the network off. (Exporting the variable to `codex exec` did not reach the
+  command here: this machine's config lets only core variables through.)
+  `--add-dir <the shared cache>` works too, and lets the worker write what other
+  projects will run from.
+- *A local port, or the network.*
+  `-c sandbox_workspace_write.network_access=true` is one switch for both, so a
+  test that only listens on 127.0.0.1 also gets the whole internet, in a seat
+  that can read every file the user can. Run such tests in the caller unless the
+  worker cannot do without them.
+
+Do not drop `--ignore-rules` to get any of this back: that opens everything the
+user ever approved, `gh pr merge` or `git push origin` included. And tell the
+worker, or check afterwards, which tests the sandbox stopped: a suite that skips
+or swallows such an error reports success.
+
+**What else the flag switches off, and what it leaves on.** It skips the user's
+and the project's rules files whole, their `prompt` and `forbidden` lines too. The
+machine-wide `/etc/codex/rules/*.rules` stay, and an `allow` line there would still
+lift a command out; an administrator's managed requirements stay too and cannot
+hold one. All of this is read from the CLI's source, not measured.
 
 **Versions.** The flag needs codex-cli 0.122.0: the source of 0.121.0 does not
 have it. (Neither build was run; macOS refuses both, their signing certificate is
@@ -760,6 +782,13 @@ revoked.) That matching lines leave the sandbox was measured on 0.177.4 and
 
 **What it does not cover.**
 
+- *An approved escalation.* The model can ask to run a command without the
+  sandbox. The reviewer recipe rejects that (measured), and so did the worker recipe
+  under `approval_policy = "never"`. But the worker recipe loads the user's
+  `config.toml`, and where that sets `approvals_reviewer = "auto_review"` with a
+  policy that asks, the CLI's automatic reviewer answered yes and the command ran
+  outside, `--ignore-rules` or not. `-c 'approval_policy="never"'` after
+  `codex exec` closes it (measured); on such a machine, add it to a worker seat.
 - *A Codex host's native subagents.* A subagent follows the session it is spawned
   in: under a `codex exec` parent its allow-listed command ran outside the sandbox
   without the flag and was refused with it. The interactive CLI does not accept the
@@ -767,13 +796,17 @@ revoked.) That matching lines leave the sandbox was measured on 0.177.4 and
   keep the user's rules; that last step is inferred. A reviewer that has to be
   read-only there runs as a separate `codex exec` process.
 - *MCP servers.* The worker recipe loads `config.toml`, so the user's servers
-  start, each a process that applies the sandbox or does not. The one tried
-  (`node_repl`) refused the write itself; that says nothing about another.
+  start, and `-s` is documented for the shell commands the model runs, not for
+  them. One was tried: a write outside the workspace through `node_repl` failed
+  with `EPERM`. Whether codex or that server stopped it was not separated, and it
+  says nothing about another server.
 - *Reading.* Either sandbox lets the seat read what the user can read.
 
 `dispatch_agent.py run` prints a warning on stderr for a codex child without the
 flag and dispatches it all the same; the receipt's `argv` shows afterwards which
-it was.
+it was. It knows a codex child only as the program argv launches, directly or
+through `env`, `npx` or `node`: a shell string or a script that starts codex gets
+no warning.
 
 ### Muse seat profile
 
@@ -809,7 +842,7 @@ cleanly: with the shell disabled, the CLI starts no nested sandbox.
 
 Declare both halves. A `muse exec` dispatch that names neither the
 `.to_meta` transport nor the envelope is invisible to the supervisor as muse —
-it never reads argv — and is graded as plain text over the whole stream, where
+it does not read that from argv — and is graded as plain text over the whole stream, where
 the echoed prompt and the streamed chunks can carry a `verdict:` line. That
 residue belongs to the recipe, as it does for grok.
 
