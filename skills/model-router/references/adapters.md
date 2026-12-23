@@ -245,10 +245,13 @@ codex exec -m <id> \
     -c model_reasoning_effort=<effort> \
     -s <sandbox> \
     --skip-git-repo-check \
+    --ignore-rules \
     "<prompt>"
 ```
 
-`<sandbox>` is `read-only` or `workspace-write`.
+`<sandbox>` is `read-only` or `workspace-write`. `--ignore-rules` (1.27.3) is
+what makes it hold; see "What the codex sandbox flag holds" below, which also
+says what a worker loses by it.
 
 A read-only **reviewer** seat (`mechanism_reviewer`, 1.17.0) adds two flags:
 
@@ -257,6 +260,7 @@ codex exec -m <id> \
     -c model_reasoning_effort=<effort> \
     -s <sandbox> \
     --skip-git-repo-check \
+    --ignore-rules \
     --ignore-user-config \
     --ephemeral \
     "<prompt>"
@@ -392,7 +396,9 @@ never published — a person bumps it.
 **Native:** the `multi_agent` feature (stable, enabled). Its context-isolation
 semantics have **not** been verified to match the Claude `Agent` tool's. Until
 they are, either confirm isolation on the first dual review of a session, or
-run both reviewers as separate `codex exec` processes.
+run both reviewers as separate `codex exec` processes. A native subagent is not
+launched by an argv, so no recipe can give it `--ignore-rules`: it keeps the
+host session's sandbox and rules ("What the codex sandbox flag holds").
 
 **To claude models:**
 
@@ -686,18 +692,88 @@ codex exec -m <id> \
     -c model_reasoning_effort=<effort> \
     -s <sandbox> \
     --skip-git-repo-check \
+    --ignore-rules \
     "<prompt>"
 ```
 
 Verified from a darwin grok host (2026-08-29): dispatched under
 `dispatch_agent.py` with `--output-schema review` and `-s read-only`;
 separate process by construction, and the receipt `attempt_id` is the
-isolation-evidence id.
+isolation-evidence id. `--ignore-rules` was added afterwards, to match the
+Claude Code recipe, and was not probed from a grok host.
 
 A grok-hosted dual review is certifiable exactly when both reviewers run
 over these two bridges as supervised separate processes with distinct
 receipt attempt ids; the native `--agents` surface remains outside that
 claim and a review built on it stays degraded.
+
+### What the codex sandbox flag holds
+
+`-s <sandbox>` alone does not hold on a machine whose user has allow-listed
+commands. Each "always allow this prefix" answer in the codex TUI adds a line to
+`$CODEX_HOME/rules/*.rules`, and a command line **every simple command of which
+matches an `allow` line runs outside the sandbox**: no approval request, nothing
+in the session record that marks it. `--ignore-user-config` does not switch that
+file off. `--ignore-rules` does, and every codex recipe above carries it.
+
+Measured on codex-cli 0.179.0 (macOS, 2026-12-23) with both shipped recipes under
+the supervisor, each beside the same argv without the flag:
+
+| Command the model ran | without the flag | with it |
+|---|---|---|
+| allow-listed `mkdir -p` outside the writable roots, also as `/bin/mkdir -p` and as two joined by `;` | ran, `read-only` and `workspace-write` alike | refused |
+| allow-listed `gh pr list` (network) | ran, in both | no network |
+| `touch` outside the writable roots, which no line names | refused | refused |
+
+The approval policy makes no difference: the reviewer recipe ran under the CLI's
+default, the worker recipe under this machine's `approval_policy = "never"`. On
+0.177.4 a line that mixes an allow-listed command with any other, redirects, or
+goes through a wrapper (`env`, `sh -c`) stayed inside as a whole; that was not
+measured again.
+
+**What a worker loses.** Commands that worked only because the user had
+allow-listed them now meet the sandbox, as they always did on a machine without
+such lines. In a `workspace-write` seat:
+
+| Allow-listed command | without the flag | with it | with it, network on and the uv cache added |
+|---|---|---|---|
+| `git add`, `git commit -m`, `git fetch` | ran | refused: `.git` is read-only, in a plain checkout and (`add`, `commit`) in a linked worktree | refused |
+| `uv run pytest` | ran | refused: the uv cache is outside the writable roots | ran |
+| `npm test`: writing in the working directory | ran | ran | ran |
+| `npm test`: listening on 127.0.0.1, an HTTPS request | ran | refused | ran |
+
+So the caller commits a codex worker's work, not the worker. A seat whose tests
+need the network or a cache asks for exactly that:
+`-c sandbox_workspace_write.network_access=true`, `--add-dir <cache dir>`. Do not
+drop `--ignore-rules` to get them back: that opens everything the user ever
+approved, `gh pr merge` or `git push origin` included. A test command can also
+exit 0 while its tests skipped what the sandbox refused, so read its output.
+
+**What else the flag switches off.** It skips the user's and the project's rules
+files whole, their `prompt` and `forbidden` lines too; rules an administrator
+manages stay. This is read from the CLI's source, not measured.
+
+**Versions.** The flag needs codex-cli 0.122.0: the source of 0.121.0 does not
+have it. (Neither build was run; macOS refuses both, their signing certificate is
+revoked.) That matching lines leave the sandbox was measured on 0.177.4 and
+0.179.0, and the source of 0.122.0 and 0.169.1 has the same condition.
+
+**What it does not cover.**
+
+- *A Codex host's native subagents.* A subagent follows the session it is spawned
+  in: under a `codex exec` parent its allow-listed command ran outside the sandbox
+  without the flag and was refused with it. The interactive CLI does not accept the
+  flag (0.179.0: `unexpected argument`), so on an interactive host native subagents
+  keep the user's rules; that last step is inferred. A reviewer that has to be
+  read-only there runs as a separate `codex exec` process.
+- *MCP servers.* The worker recipe loads `config.toml`, so the user's servers
+  start, each a process that applies the sandbox or does not. The one tried
+  (`node_repl`) refused the write itself; that says nothing about another.
+- *Reading.* Either sandbox lets the seat read what the user can read.
+
+`dispatch_agent.py run` prints a warning on stderr for a codex child without the
+flag and dispatches it all the same; the receipt's `argv` shows afterwards which
+it was.
 
 ### Muse seat profile
 
@@ -1061,7 +1137,8 @@ emission.
 
 Worth knowing: a bridged worker runs under the *other* runtime's sandbox and
 approval settings, not the current session's. A `codex exec` spawned from
-Claude Code obeys Codex's `sandbox_mode` and `approval_policy`. That is a real
+Claude Code obeys Codex's `sandbox_mode` and `approval_policy`, and without
+`--ignore-rules` the command prefixes its user has approved. That is a real
 operational difference — surface it rather than assuming the caller's
 permission posture carries across.
 
@@ -1116,8 +1193,10 @@ nothing for the case that matters (a Claude Code host dispatching *into*
 grok).
 
 What remains outside is a dispatch that declares **nothing**. The supervisor
-could only tell that child is grok by parsing its argv, and it never parses
-argv — argv is recorded in the receipt for an auditor to check instead. That
+could only tell that child is grok by parsing its argv, and it does not —
+argv is recorded in the receipt for an auditor to check instead. (A codex child
+is the one it recognises, by the launched program: to refuse it under the
+receipt guard, and to warn when `--ignore-rules` is missing.) That
 residue is owned by the Layer B recipe and the evidence chain, and it is
 stated here so it is a documented boundary rather than a silent one.
 Applying a contract the caller *did* declare is a different thing entirely,
@@ -1306,7 +1385,7 @@ python3 "$SKILL_DIR"/scripts/dispatch_agent.py run \
     --transport-id claude_code.to_openai \
     --prompt-file r1-prompt.txt --output-schema review \
     -- codex exec -m <resolved-id> -c model_reasoning_effort=<native-effort> \
-       -s read-only --skip-git-repo-check -
+       -s read-only --skip-git-repo-check --ignore-rules -
 ```
 
 For a grok seat, the same invocation additionally declares the envelope, the

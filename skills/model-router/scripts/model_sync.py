@@ -885,7 +885,8 @@ def _child_argv(family: str, model_id: str, effort_native: str, *,
     if family == "openai":
         return ["codex", "exec", "-m", model_id, "-c",
                 f"model_reasoning_effort={effort_native}", "-s", "read-only",
-                "--skip-git-repo-check", *(["--json"] if codex_mode == "json" else []), "-"]
+                "--skip-git-repo-check", "--ignore-rules",
+                *(["--json"] if codex_mode == "json" else []), "-"]
     if family == "xai":
         return ["grok", "--no-auto-update", "-m", model_id, "--effort", effort_native,
                 "--output-format", "json", "-s", session_id, "--permission-mode", "plan",
@@ -915,7 +916,8 @@ def probe_argv(*, family: str, model_id: str, effort_native: str, attempt_id: st
     """`dispatch_agent.py run … -- <read-only reviewer recipe>`.
 
     claude: `--strict-mcp-config`, plan mode, `claude-print-json-v1`. codex:
-    `-s read-only`, `codex-exec-text-v1` (P1/P2/P4) or `--json` +
+    `-s read-only --ignore-rules` (without the second the user's allow-listed
+    commands leave the first, issue #84), `codex-exec-text-v1` (P1/P2/P4) or `--json` +
     `codex-exec-json-v1` (P3), and NO receipt guard — a guarded codex sandbox
     cannot read and is refused (DD-B9). grok: the envelope, the session
     evidence bound by one uuid, `--expect-sandbox-profile read-only`. gemini:

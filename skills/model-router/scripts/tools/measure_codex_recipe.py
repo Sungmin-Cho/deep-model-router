@@ -4,9 +4,10 @@ plan B8).
 
 Two read-only runs of ONE model on ONE fixed review prompt from ONE empty,
 throwaway working directory: the current recipe, and the same argv plus
-`--ignore-user-config --ephemeral`. What is compared is the boot input the
-`codex-exec-json-v1` envelope reports (`turn.completed.usage.input_tokens`),
-and whether the review keeps its format (`=== REVIEW ===`, a `verdict:` line).
+`--ignore-user-config --ephemeral`. Both carry `--ignore-rules`, as both
+shipped recipes do since 1.27.3 (the plan B8 pair of 2026-09-28 did not).
+What is compared is the boot input the `codex-exec-json-v1` envelope reports
+(`turn.completed.usage.input_tokens`), and whether the review keeps its format (`=== REVIEW ===`, a `verdict:` line).
 The candidate is adopted only at a boot-input drop of at least 20% with the
 format intact; the tool reports, a person changes the recipe.
 
@@ -52,7 +53,7 @@ line `verdict: PASS` or `verdict: FAIL`, then at most two sentences.
 
 def current_argv(codex: str, model_id: str) -> list[str]:
     return [codex, "exec", "-m", model_id, "-c", "model_reasoning_effort=low",
-            "-s", "read-only", "--skip-git-repo-check", "--json", "-"]
+            "-s", "read-only", "--skip-git-repo-check", "--ignore-rules", "--json", "-"]
 
 
 def run_once(argv: list[str], cwd: str, timeout: int) -> dict:

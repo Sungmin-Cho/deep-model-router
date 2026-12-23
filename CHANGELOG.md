@@ -9,6 +9,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.27.3] — 2026-12-23 (codex seats ignore allow-listed commands)
+
+### Security
+
+- Keep codex seats inside their sandbox on a machine whose user has allow-listed commands. A command line made only of prefixes the user once approved in the Codex CLI ("always allow this prefix") runs outside the sandbox, with nothing in the session record to mark it, so a reviewer dispatched read-only could write files and reach the network, and a worker could leave its workspace. Every codex recipe, and the router's own probes and evaluation runs, now pass `--ignore-rules`. Measured on Codex CLI 0.179.0 with both seats beside the same recipe without the flag: allow-listed commands that left the sandbox without it are refused with it.
+- Warn when a codex child is dispatched without the flag. The supervisor prints one line and runs the attempt as before; it refuses nothing new.
+
+### Changed
+
+- A codex worker can no longer use the user's approved commands to get past its sandbox, and some work relied on that. Measured on commands the user had allow-listed: `git add`, `git commit` and `git fetch` are refused (the caller commits the worker's work), `uv run pytest` is refused because its cache lies outside the workspace, and tests that open a local port or use the network fail inside `npm test`, which can still exit 0. A seat that needs the network or a cache asks for it: `-c sandbox_workspace_write.network_access=true`, `--add-dir <cache dir>`; with both, the uv and `npm test` cases worked and git stayed refused.
+- Codex seats need Codex CLI 0.122.0 or later, the first version whose source has the flag.
+- Document what the codex sandbox flag holds and what it does not, per CLI version, in the adapter reference.
+- An OpenAI model id the scheduled check has put on a machine's local overlay is probed again under the new recipe before it is used.
+
+### Known
+
+- A Codex host's native subagents are not covered. They follow the session they are spawned in, and the interactive CLI does not accept the flag, so there they keep the user's approved commands. A reviewer that must be read-only on that host runs as a separate `codex exec` process.
+- The flag skips the user's and the project's rules files whole, so rules that forbid a command or ask first stop applying too; rules an administrator manages stay. This was read from the CLI's source, not measured.
+- The recipe a Grok host uses for a codex seat got the same flag and was not run from one.
+
 ## [1.27.2] — 2026-12-23 (Claude Opus 5.6 and Claude Sonnet 5.6)
 
 ### Changed
