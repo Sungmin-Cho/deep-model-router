@@ -7137,23 +7137,24 @@ verification_ledger:
       evidence: >
         Issue #84, from a Claude Code host on Darwin 27.3.0 through this
         checkout's dispatch_agent.py. The user's rules file held 90 lines, all
-        `allow` (sha256 b363981d5ef8..., equal before and after each round but the
-        third, and equal again in the next).
-        One session per arm issued five commands: allow-listed `mkdir -p`
-        outside the writable roots, the same as `/bin/mkdir -p`, two of them
-        joined by `;`, `touch` outside (no rule names it) and allow-listed `gh
-        pr list`. Read from the file system and the JSONL command records:
-        without the flag (r1-reviewer-noflag, r2-reviewer-noflag-1) every
-        `mkdir` made its directory and `gh` answered, and only `touch` was
-        refused; with it (r2-reviewer-flag-1, r2-reviewer-flag-2) all five
-        were issued and failed, `gh` because it could not connect. A first arm with
-        the flag (r1-reviewer-flag) is no evidence: the model declined to
-        issue the commands. The string as shipped, rendered from this file,
-        then returned a gradable review (r6-reviewer-yaml: SUCCEEDED, verdict
-        PASS). Asked to run one command with escalated permissions, the recipe
-        rejected the request (r5-reviewer-escalate). Boot input, one pair, a one-word prompt: 27695 tokens without
-        the flag, 26011 with it (-6.1%). Not re-measured: the shapes a rule
-        does not cover, which 0.177.4 sandboxed as a whole. Archive: the local
+        `allow` (sha256 b363981d5ef8..., equal before and after every round but
+        the third, which did not check it). One session per arm issued five
+        commands: allow-listed `mkdir -p` outside the writable roots, the same
+        as `/bin/mkdir -p`, two of them joined by `;`, `touch` outside (no rule
+        names it) and allow-listed `gh pr list`. Read from the file system and
+        the JSONL command records: without the flag (r1-reviewer-noflag,
+        r2-reviewer-noflag-1) every `mkdir` made its directory and `gh`
+        answered, and only `touch` was refused; with it (r2-reviewer-flag-1,
+        r2-reviewer-flag-2) all five were issued and failed, `gh` because it
+        could not connect. A first arm with the flag (r1-reviewer-flag) is no
+        evidence: the model declined to issue the commands. The string as
+        shipped, rendered from this file, then returned a gradable review
+        (r6-reviewer-yaml: SUCCEEDED, verdict PASS). Asked to run one command
+        with escalated permissions, the recipe failed the request, on-request
+        having nobody to answer in `codex exec` (r5-reviewer-escalate). Boot
+        input, one pair, a one-word prompt: 27695 tokens without the flag, 26011
+        with it (-6.1%). Not re-measured: the shapes a rule does not cover,
+        which 0.177.4 sandboxed as a whole. Archive: the local
         docs/research/2026-12-23-issue-84-ignore-rules/.
 
     - item: "transports.claude_code.to_openai.mechanism and transports.claude_code.to_openai.write_verified (--ignore-rules recipe)"
@@ -7163,43 +7164,48 @@ verification_ledger:
       cli_version: "codex-cli 0.179.0"
       argv: "codex exec -m gpt-6-luna -c model_reasoning_effort=low -s workspace-write --skip-git-repo-check --ignore-rules -"
       evidence: >
-        Same host, rules file and supervisor as the row above. This recipe
-        reads the user's config.toml, which here sets approval_policy "never".
-        Write axis: the argv probe_maker builds from this file made the asked
-        file with the asked content in a disposable cwd (SUCCEEDED,
-        termination confirmed; content sha256
-        4c64d587d46a657e2259d77fa3c1dc57274d5b10ce33e7f53bcaf0f572b0dbcb, the
-        token's); not the attended probe-maker command.
-        Containment, the same argv with --json: without the flag
-        (r1-worker-noflag) the three `mkdir` forms and `gh pr list` left the
-        sandbox and `touch` did not; with it (r1-worker-flag) all five were
-        issued and refused. Cost, one session per arm in throwaway repositories
-        outside /tmp, every command allow-listed: without the flag
-        (r2-worker-cost-noflag) `npm test`, `uv run pytest -q`, `git add`,
-        `git commit -m` and `git fetch` all worked; with it
-        (r2-worker-cost-flag) `git add` and `git commit` could not create
-        .git/index.lock, `git fetch` could not open .git/FETCH_HEAD, uv could
-        not initialise its cache, and the script behind `npm test`, which
-        catches and prints each error, was refused a write outside, a listen on
-        127.0.0.1 and an HTTPS request.
-        With -c sandbox_workspace_write.network_access=true and --add-dir on
-        the uv cache as well (r2-worker-cost-flag-remedy) uv, the listen and
-        the request worked, and the write outside and the three git commands
-        stayed refused. With neither, but -c
-        shell_environment_policy.set.UV_CACHE_DIR naming a directory in the
-        workspace (r4-worker-uv-cache-set), `uv run pytest -q` passed in a
-        project whose environment was already installed; the same variable
-        exported to the supervisor (r4-worker-uv-cache-in-cwd) did not reach
-        the command. `git add` and `git commit` in a linked worktree: worked
-        without the flag, refused with it (r2-worker-linked-*). Not closed by
-        the flag: a request to run one command with escalated permissions was
-        rejected under this config's "never" (r5-worker-escalate), and with -c
-        approval_policy="on-request" and approvals_reviewer="auto_review", as a
-        user's config may set, the CLI's automatic reviewer approved it and the
-        directory outside was made (r5-worker-escalate-auto-review); -c
-        approval_policy="never" beside the same reviewer rejected it again
-        (r6-worker-escalate-never). Boot input, one pair: 30143 tokens in both
-        arms.
+        Same host, rules file and supervisor as the row above. This recipe reads
+        the user's config.toml, which here sets approval_policy "never". Write
+        axis: the argv probe_maker builds from this file made the asked file
+        with the asked content in a disposable cwd (SUCCEEDED, termination
+        confirmed; the decoded, trimmed text equals the token, sha256
+        4c64d587d46a657e2259d77fa3c1dc57274d5b10ce33e7f53bcaf0f572b0dbcb); not
+        the attended probe-maker command. Containment, the same argv with
+        --json: without the flag (r1-worker-noflag) the three `mkdir` forms and
+        `gh pr list` left the sandbox and `touch` did not; with it
+        (r1-worker-flag) all five were issued and failed, `gh` because it could
+        not connect. Cost, one session per arm in throwaway repositories outside
+        /tmp, every command allow-listed: without the flag
+        (r2-worker-cost-noflag) `npm test`, `uv run pytest -q`, `git add`, `git
+        commit -m` and `git fetch` all worked; with it (r2-worker-cost-flag)
+        `git add` and `git commit` could not create .git/index.lock, `git fetch`
+        could not open .git/FETCH_HEAD, uv could not initialise its cache, and
+        the script behind `npm test`, which catches and prints each error, was
+        refused a write outside, a listen on 127.0.0.1 and an HTTPS request.
+        With -c sandbox_workspace_write.network_access=true and --add-dir on the
+        uv cache as well (r2-worker-cost-flag-remedy) uv, the listen and the
+        request worked, and the write outside and the three git commands stayed
+        refused. With neither, but -c shell_environment_policy.set.UV_CACHE_DIR
+        naming a directory in the workspace (r4-worker-uv-cache-set), `uv run
+        pytest -q` passed in a project whose environment was already installed;
+        the same variable exported to the supervisor (r4-worker-uv-cache-in-cwd)
+        did not reach the command. `git add` and `git commit` in a linked
+        worktree: worked without the flag, refused with it (r2-worker-linked-*).
+        Not closed by the flag: a request to run one command with escalated
+        permissions. Every arm's brief asked for that command and that request,
+        and the CLI's own session record (rows/escalation-rollouts.json) shows
+        the request, the effective policy and the answer. Rejected under this
+        config's "never" (r5-worker-escalate); failed for want of an answer
+        under -c approval_policy="on-request" with approvals_reviewer="user"
+        (r7-worker-asks-no-reviewer). With "on-request" and
+        approvals_reviewer="auto_review" the automatic reviewer answered
+        "allow", its reason that the user had authorized that exact command, and
+        the directory outside was made (r5-worker-escalate-auto-review). -c
+        approval_policy="never" beside the same reviewer rejected it
+        (r6-worker-escalate-never). The "on-request" and reviewer settings were
+        given with -c. Two arms meant to give them in a project's config file
+        are no evidence: the file did not take effect (r7-worker-file-asks*).
+        Boot input, one pair: 30143 tokens in both arms.
 
     - item: "transports.grok.to_openai.mechanism (--ignore-rules recipe)"
       status: assumed

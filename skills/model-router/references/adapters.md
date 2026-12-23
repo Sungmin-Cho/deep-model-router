@@ -783,12 +783,17 @@ revoked.) That matching lines leave the sandbox was measured on 0.177.4 and
 **What it does not cover.**
 
 - *An approved escalation.* The model can ask to run a command without the
-  sandbox. The reviewer recipe rejects that (measured), and so did the worker recipe
-  under `approval_policy = "never"`. But the worker recipe loads the user's
-  `config.toml`, and where that sets `approvals_reviewer = "auto_review"` with a
-  policy that asks, the CLI's automatic reviewer answered yes and the command ran
-  outside, `--ignore-rules` or not. `-c 'approval_policy="never"'` after
-  `codex exec` closes it (measured); on such a machine, add it to a worker seat.
+  sandbox. `approval_policy = "never"` forbids the request. `on-request`, which the
+  reviewer recipe runs under, does not: the request failed there because
+  `codex exec` has nobody to answer it, in the worker recipe too. With
+  `approvals_reviewer = "auto_review"` beside it the CLI's automatic reviewer
+  answered, allowed it, and the command ran outside with `--ignore-rules` set. The
+  brief had asked for that very command, and the reviewer gave that as its reason;
+  what it answers to one nobody asked for was not tried. The worker recipe loads
+  the user's `config.toml`, so a user who keeps those two settings there has this
+  way out; the probe set both with `-c`. `-c 'approval_policy="never"'` after
+  `codex exec` closed it beside the same reviewer setting: add it to a worker seat
+  on such a machine.
 - *A Codex host's native subagents.* A subagent follows the session it is spawned
   in: under a `codex exec` parent its allow-listed command ran outside the sandbox
   without the flag and was refused with it. The interactive CLI does not accept the
